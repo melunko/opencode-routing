@@ -78,7 +78,7 @@ expensive main model and a cheap scout you have the best chances. When the main 
 ## Good to know
 
 - **Your choice is enforced.** A helper runs on the model from `/routing` even when the main session asks for another one. A change also reaches a helper that gets a follow-up. When a model is gone, nothing replaces it silently: the main session tells you and does the work itself.
-- **Scout and Planner cannot edit files or run commands**, also when your configuration allows everything. Plan mode cannot start Worker or Heavy. Helpers cannot start other helpers.
+- **Scout and Planner can only read**: files, searches and web pages. No edits, commands or MCP tools, also when your configuration allows everything. Plan mode cannot start Worker or Heavy. Helpers cannot start other helpers.
 - OpenCode's own `explore` and `general` step back while Scout and Worker have a model, and return when you switch routing off. Helpers that work at that moment stop.
 - Your permission rules apply to the helpers too. If you already have an agent called `scout`, `planner`, `worker` or `heavy`, its prompt stays, but once you pick a model for it here, that model and the limits above apply.
 - **How well work is handed out depends on the main model.** It is asked, not forced. Claude Opus 5.6 and Sonnet 5.6 handed over a change in eight files and kept a typo and a quick lookup to themselves. Claude Haiku 5.5 handed over such a change two times out of three.

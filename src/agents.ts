@@ -5,6 +5,8 @@ import { active, type Settings } from "./settings.ts"
 /** OpenCode's own helpers do the same jobs, but on the model of the main session. */
 const builtin = { explore: "scout", general: "worker" } as const
 const writes = (role: string) => role === "worker" || role === "heavy"
+/** All that a helper that only reads may do. A list of what is allowed, because every MCP server adds actions of its own. */
+const reading = ["read", "grep", "glob", "webfetch", "websearch", "external_directory", "skill"]
 
 /** Adds the roles as agents. The user's configuration is applied after this and may change their prompts and permissions. */
 export function addAgents(editor: AgentEditor, settings: Settings): void {
@@ -41,7 +43,7 @@ export function limit(settings: Settings, call: { agent?: string; action: string
   const starts = call.action === "subagent" ? call.resources.filter(id => available.includes(id)) : []
   if (available.includes(call.agent!)) {
     if (call.action === "subagent") return { effect: "deny", message: "Helpers of the Routing mod cannot start others." }
-    if (!writes(call.agent!) && ["edit", "shell"].includes(call.action)) return { effect: "deny", message: `The ${call.agent} of the Routing mod can only read.` }
+    if (!writes(call.agent!) && !reading.includes(call.action)) return { effect: "deny", message: `The ${call.agent} of the Routing mod can only read.` }
   }
   if (call.agent === "plan" && starts.some(writes)) return { effect: "deny", message: "Plan mode changes nothing, so it cannot start a helper that writes." }
   if (settings.askHeavy && starts.includes("heavy")) return { effect: "ask" }

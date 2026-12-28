@@ -46,7 +46,10 @@ test("a role with a model becomes an agent with OpenCode's limits, and the built
 test("rules hold even when the user's configuration allows everything", async () => {
   const host = await start(plugin, { models: { ...both.models, heavy: coder } })
   const judge = async (agent: string, action: string, resource = "*", effect = "allow") => (await host.fire("permission.evaluate", { agent, action, resources: [resource], effect })).effect
-  assert.equal(await judge("scout", "shell"), "deny"); assert.equal(await judge("scout", "edit"), "deny"); assert.equal(await judge("scout", "read"), "allow")
+  assert.equal(await judge("scout", "shell"), "deny"); assert.equal(await judge("scout", "edit"), "deny")
+  for (const action of ["filesystem_write_file", "execute", "generate_image"]) assert.equal(await judge("scout", action), "deny", "tools of MCP servers and paid ones can do more than read")
+  for (const action of ["read", "grep", "glob", "webfetch", "websearch"]) assert.equal(await judge("scout", action), "allow")
+  assert.equal(await judge("scout", "external_directory", "*", "ask"), "ask", "a question stays a question")
   assert.equal(await judge("plan", "subagent", "worker"), "deny"); assert.equal(await judge("plan", "subagent", "scout"), "allow"); assert.equal(await judge("build", "subagent", "worker"), "allow"); assert.equal(await judge("worker", "edit"), "allow")
   assert.equal(await judge("planner", "shell"), "allow", "an agent of the user that only shares the name")
   for (const helper of ["scout", "worker", "heavy"]) assert.equal(await judge(helper, "subagent", "worker"), "deny", "no helper starts another, or a scout would write through a worker")

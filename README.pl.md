@@ -79,7 +79,7 @@ zwykle tylko dodają kosztów.
 ## Warto wiedzieć
 
 - **Twój wybór jest pilnowany.** Pomocnik działa na modelu z `/routing`, nawet gdy główna sesja poprosi o inny. Zmiana dotyczy też pomocnika, który dostaje ciąg dalszy zadania. Gdy model zniknie, nic go po cichu nie zastąpi: główna sesja powie o tym i zrobi to sama.
-- **Scout i Planner nie mogą zmieniać plików ani uruchamiać komend**, nawet gdy Twoja konfiguracja pozwala na wszystko. Tryb Plan nie uruchomi Workera ani Heavy. Pomocnicy nie uruchamiają kolejnych pomocników.
+- **Scout i Planner mogą tylko czytać**: pliki, wyniki wyszukiwania i strony. Bez zmian w plikach, komend i narzędzi MCP, nawet gdy Twoja konfiguracja pozwala na wszystko. Tryb Plan nie uruchomi Workera ani Heavy. Pomocnicy nie uruchamiają kolejnych pomocników.
 - Wbudowani agenci `explore` i `general` ustępują miejsca, gdy Scout i Worker mają modele, a wracają po wyłączeniu routingu. Pomocnicy pracujący w tej chwili się zatrzymają.
 - Twoje zasady uprawnień obowiązują też pomocników. Jeśli masz już agenta o nazwie `scout`, `planner`, `worker` lub `heavy`, jego prompt zostaje, ale gdy wybierzesz tu dla niego model, obowiązują ten model i powyższe ograniczenia.
 - **To, jak dobrze praca jest rozdawana, zależy od głównego modelu.** Dostaje prośbę, a nie przymus. Claude Opus 5.6 i Sonnet 5.6 oddały zmianę w ośmiu plikach, a literówkę i szybkie pytanie załatwiły same. Claude Haiku 5.5 oddał taką zmianę w dwóch próbach na trzy.
