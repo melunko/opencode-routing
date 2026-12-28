@@ -26,7 +26,7 @@ test("damaged settings fall back to the defaults, and a half-written model count
 })
 test("without a model for any role, and switched off, OpenCode stays as it is", async () => {
   for (const saved of [{}, { ...both, on: false }]) {
-    const host = await start(plugin, saved)
+    const host = await start(plugin, { ...saved, coding: { on: false } })
     assert.equal(host.agent("scout"), undefined); assert.equal(host.agent("explore").hidden, false); assert.equal(host.agent("plan").permissions.length, 2)
     assert.equal(await ask(host, list("explore", "general")), "")
     const input = { agent: "explore", prompt: "x", model: "a/b" }

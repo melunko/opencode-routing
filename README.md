@@ -1,20 +1,21 @@
 # opencode-routing
 
 The right model for each job in [OpenCode](https://opencode.ai). Your main session plans, decides and checks. It hands
-searching, planning, coding and the hard problems to helpers, each on a model **you** picked. [Wersja polska](README.pl.md)
+searching, planning, coding and the hard problems to helpers, each on a model **you** picked. It also makes the agent
+itself [code better](#better-coding), with or without helpers. [Wersja polska](README.pl.md)
 
 ![The map: who does what, on which model](docs/routing.png)
 
 ## Install
 
-Requires OpenCode 2.6 or newer.
+Requires OpenCode 2.6.7 or newer.
 
 ```sh
 opencode plugin add github:melunko/opencode-routing
 ```
 
-Restart OpenCode, type `/routing` and pick a model for at least one helper. Until you do, nothing changes. The mod never
-picks a model for you.
+Restart OpenCode. Better coding works at once. For helpers, type `/routing` and pick a model for at least one of them; the
+mod never picks a model for you. No helpers wanted? Switch off **Model routing**, the first row in `/routing`.
 
 ## The helpers
 
@@ -41,7 +42,25 @@ While helpers work, you see which model does what. Click a row to watch, or stop
 - **In this conversation**: how often each helper worked and what it cost.
 - **Hands out work**: *when it pays off* (large searches and changes; small jobs stay), *whenever it can*, or *only when I ask*.
 - **Asks before Heavy**: a permission question at every start. If you accept permissions automatically, it starts without one.
-- **Routing** on or off, and the language, English or Polish.
+- **Model routing** on or off. Switched off, the helpers disappear and better coding stays.
+- **Better coding**, and the language, English or Polish.
+
+## Better coding
+
+OpenCode 2 tells the model two sentences about writing code, shows it no errors after an edit, and lets it finish without a
+check. `/coding` lists what this mod adds. Each part can be switched off:
+
+| Part | What it does |
+| --- | --- |
+| **Working rules** | Five short rules in place of those two sentences: read first, fix the cause, add nothing extra, run it, leave the user's changes alone |
+| **No images, no video** | Hides OpenCode's image and video tools, about 1,000 tokens in every request. Switch this off to create images |
+| **Errors at once** | After an edit the agent sees new syntax errors in JS, TS, Python, JSON, YAML and TOML. The third identical failure gets a hint to step back |
+| **Checks at the end** | Code changed and nothing ran since? The agent is asked once to check it, with the commands your project has |
+| **Shorter memory** | Conversations are summarised at about 170,000 tokens, not at 85% of a million. Cheaper, but details can get lost |
+
+**What we measured:** in 38 runs on eight small tasks with DeepSeek V4.1 Flash, 17 of 19 were solved with this mod and 16 of 19
+without it. That is no measurable difference: the model already tested its own work. Each request was about 13% smaller.
+Long and difficult work is not measured yet.
 
 ## What it costs
 
@@ -60,9 +79,11 @@ expensive main model and a cheap scout you have the best chances. When the main 
 
 - **Your choice is enforced.** A helper runs on the model from `/routing` even when the main session asks for another one. A change also reaches a helper that gets a follow-up. When a model is gone, nothing replaces it silently: the main session tells you and does the work itself.
 - **Scout and Planner cannot edit files or run commands**, also when your configuration allows everything. Plan mode cannot start Worker or Heavy. Helpers cannot start other helpers.
-- OpenCode's own `explore` and `general` step back while Scout and Worker have a model, and return when you switch the mod off. Helpers that work at that moment stop.
+- OpenCode's own `explore` and `general` step back while Scout and Worker have a model, and return when you switch routing off. Helpers that work at that moment stop.
 - Your permission rules apply to the helpers too. If you already have an agent called `scout`, `planner`, `worker` or `heavy`, its prompt stays, but once you pick a model for it here, that model and the limits above apply.
 - **How well work is handed out depends on the main model.** It is asked, not forced. Claude Opus 5.6 and Sonnet 5.6 handed over a change in eight files and kept a typo and a quick lookup to themselves. Claude Haiku 5.5 handed over such a change two times out of three.
+- **The syntax check reads, it runs nothing of yours.** Python files are parsed by the Python on your PATH, everything else inside OpenCode. Type errors are not covered: for those the agent runs your project's own check.
+- A model whose limits you set in your own configuration keeps them; shorter memory leaves it alone.
 - **Privacy:** the mod itself sends nothing anywhere. A helper sends its brief and the files it reads to the provider of the model you picked for it.
 - Tested on Windows 11 with OpenCode 2.6.7 and models from OpenRouter. Not tested on macOS and Linux.
 

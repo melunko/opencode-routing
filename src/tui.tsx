@@ -5,9 +5,9 @@ import { locale, translator, type Key } from "./i18n.ts"
 import { RoutingMap, Working, type Helper, type Row } from "./map.tsx"
 import { available, find, label, matches, price, spent, usable, type Model } from "./models.ts"
 import { ModRPC } from "./rpc.ts"
-import { active, defaults, normalize, roles, type Choice, type Role, type Settings } from "./settings.ts"
+import { active, defaults, normalize, parts, roles, type Choice, type Coding, type Role, type Settings } from "./settings.ts"
 
-type Change = Partial<Omit<Settings, "models">> & { models?: Partial<Record<Role, Choice | null>> }
+type Change = Partial<Omit<Settings, "models" | "coding">> & { models?: Partial<Record<Role, Choice | null>>; coding?: Partial<Coding> }
 export default Plugin.define({
   id: "opencode-routing.tui",
   async setup(ctx) {
@@ -72,7 +72,7 @@ export default Plugin.define({
     // The map
     const next = <Value,>(values: readonly Value[], value: Value) => values[(values.indexOf(value) + 1) % values.length]!
     function groups(): Row[][] {
-      const { on, delegate, askHeavy, ui } = settings()
+      const { on, delegate, askHeavy, coding, ui } = settings(), working = parts.filter(part => coding[part]).length
       const root = session(), lead = main()
       const own = root ? spent(ctx.data.session.get(root)?.cost ?? 0) : ""
       const helper = (role: Role, index: number): Row => {
@@ -85,20 +85,36 @@ export default Plugin.define({
           help: `${gone ? t("missingHelp") : t(`${role}Help`)}${choice ? "" : ` ${t("unset")}`}`,
         }
       }
+      // Switched off, the helpers leave the screen too: a list of models nobody uses looks as if they still worked.
       return [
         [
+          { key: "on", name: t("on"), value: t(on ? "switchedOn" : "off"), help: t("onHelp"), run: guard(() => sync({ on: !on })) },
           { key: "main", name: t("main"), value: lead ? label(lead, models()) : t("choose"), gist: t("mainGist"), note: own, help: t("mainHelp"), run: () => { ctx.ui.dialog.clear(); if (root) ctx.ui.router.navigate({ type: "session", sessionID: root }); setTimeout(() => ctx.keymap.dispatch("model.list"), 0) } },
-          ...roles.map(helper),
+          ...on ? roles.map(helper) : [],
         ],
-        [
+        ...on ? [[
           { key: "delegate", name: t("delegate"), value: t(delegate), help: t(`${delegate}Help`), run: guard(() => sync({ delegate: next(["asked", "worth", "often"], delegate) })) },
           { key: "askHeavy", name: t("askHeavy"), value: t(askHeavy ? "yes" : "no"), help: t("askHeavyHelp"), run: guard(() => sync({ askHeavy: !askHeavy })) },
-          { key: "on", name: t("on"), value: t(on ? "switchedOn" : "off"), help: t("onHelp"), run: guard(() => sync({ on: !on })) },
+        ]] : [],
+        [
+          { key: "coding", name: t("coding"), value: !coding.on || !working ? t("codingOff") : working === parts.length ? t("allOn") : t("someOn", { count: String(working), all: String(parts.length) }), help: t("codingHelp"), run: guard(() => openCoding(true)) }, // opened during the click, the same click would close it again
           { key: "ui", name: t("ui"), value: ui === "auto" ? t("automatic") : ui === "en" ? "English" : "Polski", help: t("uiHelp"), run: guard(() => sync({ ui: next(["auto", "en", "pl"], ui) })) },
         ],
       ]
     }
-    function open(first?: string) {
+    const codingGroups = (): Row[][] => {
+      const { coding } = settings()
+      return [
+        [{ key: "on", name: t("coding"), value: t(coding.on ? "allOn" : "codingOff"), help: t("codingOnHelp"), run: guard(() => sync({ coding: { on: !coding.on } })) }],
+        ...coding.on ? [parts.map((part): Row => ({ key: part, name: t(part), value: t(coding[part] ? "yes" : "no"), help: t(`${part}Help`), run: guard(() => sync({ coding: { [part]: !coding[part] } })) }))] : [],
+      ]
+    }
+    function openCoding(fromMap = false) {
+      ctx.ui.dialog.show(() => <RoutingMap context={ctx} title={t("codingMap")} close={t("close")} keys={t("keys")} groups={codingGroups()} first={settings().coding.on ? parts[0] : "on"} />, fromMap ? () => setTimeout(() => open("coding"), 0) : undefined)
+      ctx.ui.dialog.set({ size: "large", centered: true })
+    }
+    // Enter right after /routing must not switch anything off, so the first row is not the one selected.
+    function open(first = settings().on ? "main" : "on") {
       ctx.ui.dialog.show(() => <RoutingMap context={ctx} title={t("map")} close={t("close")} keys={t("keys")} groups={groups()} first={first} />)
       ctx.ui.dialog.set({ size: "large", centered: true })
     }
@@ -116,6 +132,7 @@ export default Plugin.define({
     const remove = ctx.ui.slot({ append: "session.composer.top", render: props => <Show when={busy(props.sessionID).length}><Working context={ctx} helpers={busy(props.sessionID)} stop={t("stop")} /></Show> })
     ctx.keymap.layer(() => ({ mode: "global", commands: [
       { id: "routing.map", title: t("map"), group: t("title"), palette: true, slash: { name: "routing" }, run: guard(async () => { await sync().catch(() => {}); open() }) }, // another window may have changed them
+      { id: "routing.coding", title: t("coding"), group: t("title"), palette: true, slash: { name: "coding" }, run: guard(async () => { await sync().catch(() => {}); openCoding() }) },
     ] }))
     return () => remove()
   },

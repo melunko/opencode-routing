@@ -1,5 +1,7 @@
 import { Plugin } from "@opencode/plugin"
 import { addAgents, limit } from "./agents.ts"
+import { coding } from "./coding.ts"
+import { locale, translator } from "./i18n.ts"
 import { policy } from "./prompts.ts"
 import { ModRPC } from "./rpc.ts"
 import { active, normalize, roles, type Choice, type Settings } from "./settings.ts"
@@ -15,11 +17,12 @@ export default Plugin.define({
       const saved = normalize(await ctx.storage.get("settings"))
       if (JSON.stringify(saved) === JSON.stringify(settings)) return
       settings = saved
-      await ctx.agent.reload()
+      await Promise.all([ctx.agent.reload(), ctx.tool.reload(), ctx.model.reload()])
     }
     const session = (sessionID: string) => ctx.session.get({ sessionID }).catch(() => undefined)
     // Before the first request of a turn, so the list of helpers in it is already right.
     await ctx.session.hook("prompt", load)
+    await coding(ctx, () => settings.coding, () => translator(locale(settings.ui))("reminder"))
     await ctx.session.hook("context", async event => {
       // OpenCode has written the helpers this agent may start into the description by now.
       const listed = event.tools.subagent?.description ?? ""
@@ -49,7 +52,7 @@ export default Plugin.define({
         try {
           if (change) {
             const saved = normalize(await ctx.storage.get("settings"))
-            await ctx.storage.set("settings", { ...normalize({ ...saved, ...change, models: { ...saved.models, ...change.models } }) } as never)
+            await ctx.storage.set("settings", { ...normalize({ ...saved, ...change, models: { ...saved.models, ...change.models }, coding: { ...saved.coding, ...change.coding } }) } as never)
           }
           await load()
           return { settings: { ...settings } }

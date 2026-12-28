@@ -78,3 +78,25 @@ Do the rest yourself: a file you know, a single search, a small edit, and anythi
   paragraphs.push(`Send corrections to the same helper with its sessionID. A helper that comes back cancelled was stopped by the user: do not start it again unless they ask.${has("heavy") && delegate !== "asked" ? " After the second failure at the same problem give it to heavy, with everything that was tried." : ""}`)
   return paragraphs.join("\n\n")
 }
+
+/** Stands in for OpenCode's own section, which has two sentences. Kept to what the code of this mod cannot enforce: every further rule makes the others weaker. */
+export const rules = `# Working in codebases
+- Before you edit, read that code and what calls it, and do it the way the project already does.
+- Fix the cause with the smallest complete change, callers and tests included. Add nothing that was not asked for.
+- Run what you changed and read the result. A test that fails is information: never change it just to make it pass.
+- Changes you did not make are the user's work: leave them alone.
+- End with what changed, what you ran, and what is unchecked.`
+const heading = "# Working in codebases", opening = "You are an AI agent running in OpenCode"
+/** Puts the rules into OpenCode's own instructions only: an AGENTS.md may have the same heading, and agents with a prompt of their own, such as the scout, stay as they are. */
+export function addRules(system: { text: string }[]): void {
+  const own = system.findIndex(part => part.text.startsWith(opening))
+  const part = system[own]
+  if (!part) return
+  const start = part.text.indexOf(heading), end = part.text.indexOf("\n# ", start + 1)
+  system[own] = { ...part, text: start < 0 ? `${part.text}\n\n${rules}` : `${part.text.slice(0, start)}${rules}${end < 0 ? "" : `\n${part.text.slice(end)}`}` }
+}
+export const brokenNote = (errors: string) => `Syntax error after this change (line:column):\n${errors}\nFix it now, unless your next edit completes the change.`
+export const stuckNote = (failing: boolean) => failing
+  ? "Third failure of this command. Before you change anything else, find out what the attempts have in common."
+  : "Third identical call with the identical result. Use what you know, or look somewhere else."
+export const finishNote = (files: readonly string[], checks: readonly string[]) => `Nothing has run successfully since you changed ${files.slice(0, 5).join(", ")}${files.length > 5 ? ` and ${files.length - 5} more` : ""}. Run the narrowest check that would catch a mistake there${checks.length ? ` (this project has: ${checks.join(", ")})` : ""}. If that is impossible, say what is unchecked. Then give your complete final answer.`
