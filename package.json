@@ -1,6 +1,6 @@
 {
   "name": "opencode-routing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "The right model for each job in OpenCode: your main session leads and hands searching, planning, coding and hard problems to helpers on models you picked by hand.",
   "keywords": ["opencode", "opencode-plugin", "routing", "subagents", "delegation"],

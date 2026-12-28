@@ -33,10 +33,13 @@ export function RoutingMap(props: { context: Plugin.Context; title: string; clos
   let box: BoxRenderable | undefined
   const [width, setWidth] = createSignal(Math.min(88, props.context.renderer.terminalWidth - 2) - 6)
   const names = () => Math.max(...rows().map(row => (row.branch?.length ?? 0) + row.name.length)) + 2
-  const values = () => Math.min(36, Math.max(...rows().map(row => row.value.length))) + 2
   const room = () => width() - names() - 2
-  /** The short descriptions stand in all rows or in none; what was used needs its own room behind them. */
-  const wide = () => values() + Math.max(...rows().map(row => row.gist?.length ?? 0)) + (rows().some(row => row.note) ? 14 : 0) <= room()
+  /** Columns behind the values: the short descriptions and what was used. */
+  const behind = () => Math.max(...rows().map(row => row.gist?.length ?? 0)) + (rows().some(row => row.note) ? 14 : 0)
+  // A long model name is cut only when there is no room, because its end holds the effort.
+  const values = () => Math.min(Math.max(...rows().map(row => row.value.length)), Math.max(36, room() - behind() - 2)) + 2
+  /** The short descriptions stand in all rows or in none. */
+  const wide = () => values() + behind() <= room()
   const warning = () => theme().text.feedback?.warning?.base ?? theme().text.base
   function Line(line: { row: Row }) {
     const active = () => line.row.key === current().key
