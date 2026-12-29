@@ -5,7 +5,7 @@ import { locale, translator, type Key } from "./i18n.ts"
 import { RoutingMap, Working, type Helper, type Row } from "./map.tsx"
 import { available, find, label, matches, price, spent, usable, type Model } from "./models.ts"
 import { ModRPC } from "./rpc.ts"
-import { active, defaults, normalize, parts, roles, type Choice, type Coding, type Role, type Settings } from "./settings.ts"
+import { active, defaults, leastMemory, normalize, parts, readTokens, roles, type Choice, type Coding, type Role, type Settings } from "./settings.ts"
 
 type Change = Partial<Omit<Settings, "models" | "coding">> & { models?: Partial<Record<Role, Choice | null>>; coding?: Partial<Coding> }
 export default Plugin.define({
@@ -102,15 +102,32 @@ export default Plugin.define({
         ],
       ]
     }
-    const codingGroups = (): Row[][] => {
+    const tokens = (count: number) => t("tokens", { count: String(count / 1000) })
+    async function pickMemory() {
+      const { memory } = settings().coding, least = String(leastMemory / 1000)
+      const sizes = [...new Set([60_000, 100_000, 170_000, 250_000, 400_000, ...memory ? [memory] : []])].sort((one, two) => one - two)
+      const answer = await choose<number>(t("memoryPick"), t("filter"), [...sizes.map(size => ({ title: tokens(size), value: size })), { title: t("memoryOwn"), value: -1 }, { title: t("memoryOff"), value: 0, description: t("memoryOffHint") }], memory)
+      if (answer === undefined) return
+      if (answer >= 0) return sync({ coding: { memory: answer } })
+      const text = await ctx.ui.dialog.prompt({ title: t("memoryAsk", { least }), placeholder: "120" })
+      if (text === undefined) return
+      const own = readTokens(text)
+      if (!own) return notify(t("memoryWrong", { least }), "warning")
+      await sync({ coding: { memory: own } })
+    }
+    /** The number is picked in a dialog of its own, which closes this one without leaving it. */
+    let choosing = false
+    const codingGroups = (fromMap: boolean): Row[][] => {
       const { coding } = settings()
       return [
         [{ key: "on", name: t("coding"), value: t(coding.on ? "allOn" : "codingOff"), help: t("codingOnHelp"), run: guard(() => sync({ coding: { on: !coding.on } })) }],
-        ...coding.on ? [parts.map((part): Row => ({ key: part, name: t(part), value: t(coding[part] ? "yes" : "no"), help: t(`${part}Help`), run: guard(() => sync({ coding: { [part]: !coding[part] } })) }))] : [],
+        ...coding.on ? [parts.map((part): Row => part === "memory"
+          ? { key: part, name: t(part), value: coding.memory ? tokens(coding.memory) : t("no"), help: t("memoryHelp"), run: guard(async () => { choosing = true; try { await pickMemory() } finally { choosing = false; openCoding(fromMap, "memory") } }) }
+          : { key: part, name: t(part), value: t(coding[part] ? "yes" : "no"), help: t(`${part}Help`), run: guard(() => sync({ coding: { [part]: !coding[part] } })) })] : [],
       ]
     }
-    function openCoding(fromMap = false) {
-      ctx.ui.dialog.show(() => <RoutingMap context={ctx} title={t("codingMap")} close={t("close")} keys={t("keys")} groups={codingGroups()} first={settings().coding.on ? parts[0] : "on"} />, fromMap ? () => setTimeout(() => open("coding"), 0) : undefined)
+    function openCoding(fromMap = false, first: string = settings().coding.on ? parts[0] : "on") {
+      ctx.ui.dialog.show(() => <RoutingMap context={ctx} title={t("codingMap")} close={t("close")} keys={t("keys")} groups={codingGroups(fromMap)} first={first} />, fromMap ? () => { if (!choosing) setTimeout(() => open("coding"), 0) } : undefined)
       ctx.ui.dialog.set({ size: "large", centered: true })
     }
     // Enter right after /routing must not switch anything off, so the first row is not the one selected.

@@ -9,8 +9,8 @@ type Context = Parameters<Parameters<typeof Plugin.define>[0]["setup"]>[0]
 /** What one session did since the user's last message. */
 interface Turn { /** Code that changed and has not run since. */ unchecked: Set<string>; reminded: boolean; /** Calls that keep ending the same way. */ repeats: Map<string, number> }
 
-/** Larger windows are cut to this. OpenCode summarises at 85% of the window, so at about 170,000 tokens. */
-export const memoryLimit = 200_000
+/** The window with which OpenCode summarises at `tokens`: it keeps 15% of the window free, and at least 16,000 tokens. */
+export const windowFor = (tokens: number) => Math.max(tokens + 16_000, Math.ceil(tokens / 0.85))
 const media = ["generate_image", "generate_video"]
 
 /** Makes the agent itself code better, with or without helpers. `settings` is asked each time, because they change while OpenCode runs. */
@@ -25,6 +25,7 @@ export async function coding(ctx: Context, settings: () => Coding, title: () => 
 
   await ctx.tool.transform(editor => { if (uses("lean")) for (const name of media) editor.remove(name) })
   await ctx.model.transform(editor => {
+    const memoryLimit = windowFor(settings().memory)
     if (uses("memory")) for (const { providerID, id, limit } of editor.list()) if (Math.max(limit.context, limit.input ?? 0) > memoryLimit) editor.update(providerID, id, model => {
       model.limit.context = Math.min(model.limit.context, memoryLimit)
       if (model.limit.input) model.limit.input = Math.min(model.limit.input, memoryLimit)

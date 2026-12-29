@@ -6,6 +6,13 @@ planowanie, pisanie kodu i trudne problemy oddaje pomocnikom, a model dla każde
 
 ![Mapa: kto co robi i na jakim modelu](docs/routing.png)
 
+## W aplikacji desktopowej
+
+- **Kiedy streszczać rozmowę:** otwórz panel Kontekst. Przycisk nad nim pokazuje liczbę tokenów; kliknij go, żeby wybrać inną. Dotyczy wszystkich rozmów. Liczby samego OpenCode w panelu zmienią się przy następnej wiadomości.
+- Lepsze kodowanie i modele pomocników są w **Ustawienia › Routing** (`/routing` albo `/coding`). Ustawienia są wspólne z terminalem.
+
+Przy pierwszym uruchomieniu OpenCode pyta, czy włączyć wtyczkę, i wypisuje, co jej wolno. API wtyczek aplikacji desktopowej jest jeszcze eksperymentalne, więc przyszłe wydanie może zepsuć tę część.
+
 ## Instalacja
 
 Wymaga OpenCode 2.6.7 lub nowszego.
@@ -56,7 +63,7 @@ OpenCode 2 mówi modelowi o pisaniu kodu dwa zdania, nie pokazuje mu błędów p
 | **Bez obrazów i wideo** | Ukrywa narzędzia OpenCode do obrazów i wideo, około 1000 tokenów w każdym zapytaniu. Wyłącz, gdy chcesz tworzyć obrazy |
 | **Błędy od razu** | Po edycji agent widzi nowe błędy składni w JS, TS, Pythonie, JSON, YAML i TOML. Trzecia taka sama porażka daje sygnał, żeby zmienić podejście |
 | **Sprawdza na końcu** | Kod się zmienił i nic go nie uruchomiło? Agent dostaje jedną prośbę o sprawdzenie, z komendami, które ma projekt |
-| **Krótsza pamięć** | Rozmowa jest streszczana przy około 170 tysiącach tokenów, a nie przy 85% miliona. Taniej, ale mogą zginąć szczegóły |
+| **Krótsza pamięć** | Wybierasz, przy ilu tokenach rozmowa jest streszczana (compact): na początku 170 tysięcy, dowolna liczba od 50 tysięcy albo tak jak OpenCode, przy 85% okna. Mniej znaczy taniej, ale mogą zginąć szczegóły |
 
 **Co zmierzyliśmy:** w 38 próbach na ośmiu małych zadaniach z DeepSeek V4.1 Flash rozwiązanych było 17 z 19 z modem i 16 z 19
 bez niego. To brak mierzalnej różnicy: model i tak sam sprawdzał swoją pracę. Każde zapytanie było o około 13% mniejsze.
@@ -84,7 +91,7 @@ zwykle tylko dodają kosztów.
 - Twoje zasady uprawnień obowiązują też pomocników. Jeśli masz już agenta o nazwie `scout`, `planner`, `worker` lub `heavy`, jego prompt zostaje, ale gdy wybierzesz tu dla niego model, obowiązują ten model i powyższe ograniczenia.
 - **To, jak dobrze praca jest rozdawana, zależy od głównego modelu.** Dostaje prośbę, a nie przymus. Claude Opus 5.6 i Sonnet 5.6 oddały zmianę w ośmiu plikach, a literówkę i szybkie pytanie załatwiły same. Claude Haiku 5.5 oddał taką zmianę w dwóch próbach na trzy.
 - **Sprawdzanie składni tylko czyta, niczego Twojego nie uruchamia.** Pliki Pythona sprawdza Python z PATH, resztę sam OpenCode. Błędów typów nie obejmuje: do nich agent uruchamia sprawdzenie z Twojego projektu.
-- Model, któremu sam ustawisz limit w konfiguracji, zachowuje go; krótsza pamięć go nie rusza.
+- Model, któremu sam ustawisz limit w konfiguracji, zachowuje go; krótsza pamięć go nie rusza. Model z mniejszym oknem jest streszczany wcześniej, niż wybierzesz, a `compaction.buffer` w konfiguracji przesuwa ten moment.
 - **Prywatność:** sam mod niczego nigdzie nie wysyła. Pomocnik wysyła swoje zlecenie i czytane pliki do dostawcy modelu, który dla niego wybierzesz.
 - Sprawdzone na Windows 11 z OpenCode 2.6.7 i modelami z OpenRoutera. Nie sprawdzone na macOS i Linuksie.
 

@@ -13,8 +13,8 @@ export interface Coding {
   errors: boolean
   /** One reminder when code changed and nothing ran since. */
   finish: boolean
-  /** Summarises long conversations earlier. */
-  memory: boolean
+  /** Summarises a conversation at this many tokens; 0 leaves that to OpenCode. */
+  memory: number
 }
 export interface Settings {
   /** Only the helpers; `coding` has its own switch. */
@@ -28,8 +28,17 @@ export interface Settings {
   coding: Coding
   ui: "auto" | "en" | "pl"
 }
-export const defaults: Settings = { on: true, models: {}, delegate: "worth", askHeavy: true, coding: { on: true, rules: true, lean: true, errors: true, finish: true, memory: true }, ui: "auto" }
+export const defaults: Settings = { on: true, models: {}, delegate: "worth", askHeavy: true, coding: { on: true, rules: true, lean: true, errors: true, finish: true, memory: 170_000 }, ui: "auto" }
 export const parts = ["rules", "lean", "errors", "finish", "memory"] as const satisfies readonly (keyof Coding)[]
+/** Below this the instructions and the kept messages alone could fill the memory, and every step would summarise again. */
+export const leastMemory = 50_000
+/** "120", "120k", "120 000" and "120 tys." all mean 120,000 tokens. */
+export function readTokens(text: string): number | undefined {
+  const digits = text.replace(/[\s.,_]/g, "").match(/^(\d{1,8})(k|tys)?$/i)
+  if (!digits) return
+  const number = Number(digits[1]), tokens = digits[2] || number < 10_000 ? number * 1000 : number
+  return tokens >= leastMemory && tokens <= 10_000_000 ? tokens : undefined
+}
 /** Saved settings may come from an older version or be damaged. */
 export function normalize(value: unknown): Settings {
   const input = (value && typeof value === "object" ? value : {}) as Partial<Settings>
@@ -42,7 +51,10 @@ export function normalize(value: unknown): Settings {
     if (text(choice?.providerID) && text(choice?.id)) models[role] = { providerID: choice.providerID, id: choice.id, ...(text(choice.variant) ? { variant: choice.variant } : {}) }
   }
   const coding = { ...defaults.coding }
-  for (const key of ["on", ...parts] as const) coding[key] = flag(input.coding?.[key], defaults.coding[key])
+  for (const key of ["on", "rules", "lean", "errors", "finish"] as const) coding[key] = flag(input.coding?.[key], defaults.coding[key])
+  const memory: unknown = input.coding?.memory // a switch until 0.2.1
+  if (memory === false || memory === 0) coding.memory = 0
+  else if (typeof memory === "number" && Number.isInteger(memory) && memory >= leastMemory) coding.memory = memory
   return { on: flag(input.on, defaults.on), models, delegate: pick(input.delegate, ["asked", "worth", "often"], defaults.delegate), askHeavy: flag(input.askHeavy, defaults.askHeavy), coding, ui: pick(input.ui, ["auto", "en", "pl"], defaults.ui) }
 }
 /** The roles that work now. */

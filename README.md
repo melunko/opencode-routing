@@ -6,6 +6,13 @@ itself [code better](#better-coding), with or without helpers. [Wersja polska](R
 
 ![The map: who does what, on which model](docs/routing.png)
 
+## In the desktop app
+
+- **When a conversation is summarised:** open the Context panel. The button above it shows the number of tokens; click it to pick another one. It applies to all conversations. OpenCode's own figures in the panel follow with the next message.
+- Better coding and the helpers' models are in **Settings › Routing** (`/routing` or `/coding`). They share their settings with the terminal.
+
+On the first start OpenCode asks whether to enable the plugin and lists what it may do. The desktop plugin API is still experimental, so a future release can break this part.
+
 ## Install
 
 Requires OpenCode 2.6.7 or newer.
@@ -56,7 +63,7 @@ check. `/coding` lists what this mod adds. Each part can be switched off:
 | **No images, no video** | Hides OpenCode's image and video tools, about 1,000 tokens in every request. Switch this off to create images |
 | **Errors at once** | After an edit the agent sees new syntax errors in JS, TS, Python, JSON, YAML and TOML. The third identical failure gets a hint to step back |
 | **Checks at the end** | Code changed and nothing ran since? The agent is asked once to check it, with the commands your project has |
-| **Shorter memory** | Conversations are summarised at about 170,000 tokens, not at 85% of a million. Cheaper, but details can get lost |
+| **Shorter memory** | You choose at how many tokens a conversation is summarised (compact): 170,000 at first, any number from 50,000, or as OpenCode does it, at 85% of the window. Less is cheaper, but details can get lost |
 
 **What we measured:** in 38 runs on eight small tasks with DeepSeek V4.1 Flash, 17 of 19 were solved with this mod and 16 of 19
 without it. That is no measurable difference: the model already tested its own work. Each request was about 13% smaller.
@@ -83,7 +90,7 @@ expensive main model and a cheap scout you have the best chances. When the main 
 - Your permission rules apply to the helpers too. If you already have an agent called `scout`, `planner`, `worker` or `heavy`, its prompt stays, but once you pick a model for it here, that model and the limits above apply.
 - **How well work is handed out depends on the main model.** It is asked, not forced. Claude Opus 5.6 and Sonnet 5.6 handed over a change in eight files and kept a typo and a quick lookup to themselves. Claude Haiku 5.5 handed over such a change two times out of three.
 - **The syntax check reads, it runs nothing of yours.** Python files are parsed by the Python on your PATH, everything else inside OpenCode. Type errors are not covered: for those the agent runs your project's own check.
-- A model whose limits you set in your own configuration keeps them; shorter memory leaves it alone.
+- A model whose limits you set in your own configuration keeps them; shorter memory leaves it alone. Models with a smaller window are summarised earlier than the number you chose, and `compaction.buffer` in your configuration shifts the point.
 - **Privacy:** the mod itself sends nothing anywhere. A helper sends its brief and the files it reads to the provider of the model you picked for it.
 - Tested on Windows 11 with OpenCode 2.6.7 and models from OpenRouter. Not tested on macOS and Linux.
 

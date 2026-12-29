@@ -6,7 +6,7 @@ import path from "node:path"
 import plugin from "../src/index.ts"
 import { isCode, onlyLooks, projectChecks, syntaxError, targets } from "../src/checks.ts"
 import { addRules, rules } from "../src/prompts.ts"
-import { defaults, normalize, parts, type Coding } from "../src/settings.ts"
+import { defaults, normalize, parts, readTokens, type Coding } from "../src/settings.ts"
 import { start } from "./host.ts"
 
 const folder = (files: Record<string, string> = {}) => {
@@ -33,7 +33,8 @@ const open = async (coding: Partial<Coding> = {}, files: Record<string, string> 
 }
 
 test("every part is on at first, can be switched off alone, and damaged values fall back", async () => {
-  assert.deepEqual(normalize({ coding: { rules: "x", memory: false } }).coding, { ...defaults.coding, memory: false })
+  assert.deepEqual(normalize({ coding: { rules: "x", memory: false } }).coding, { ...defaults.coding, memory: 0 })
+  for (const memory of [true, 10, 60_000.5, "x"]) assert.equal(normalize({ coding: { memory } }).coding.memory, defaults.coding.memory)
   assert.deepEqual(normalize({ coding: 5 }).coding, defaults.coding)
   const host = await start(plugin, {})
   const { settings } = await host.rpc.settings({ change: { coding: { lean: false } } }, { error: assert.fail })
@@ -61,6 +62,19 @@ test("only windows above the limit shrink, and image tools are hidden", async ()
   const host = await start(plugin, {})
   assert.deepEqual(host.limit("huge"), { context: 200_000, input: 200_000, output: 64_000 }); assert.equal(host.limit("small").context, 128_000)
   assert.deepEqual(host.tools(), ["read"])
+})
+test("the chosen number is where OpenCode summarises, and changes without a restart", async () => {
+  /** OpenCode 2.6.7 without `compaction.buffer`. */
+  const summarises = ({ context, input }: { context: number; input?: number }) => { const size = Math.min(input ?? context, context); return size - Math.max(Math.floor(size * 0.15), size >= 32_000 ? 16_000 : 0) }
+  const host = await start(plugin, {})
+  for (const memory of [50_000, 60_000, 90_000, 100_000, 123_000, 170_000, 400_000]) {
+    await host.rpc.settings({ change: { coding: { memory } } }, { error: assert.fail })
+    assert.ok(Math.abs(summarises(host.limit("huge")) - memory) <= 1, `${memory}: ${summarises(host.limit("huge"))}`)
+  }
+  await host.rpc.settings({ change: { coding: { memory: 0 } } }, { error: assert.fail })
+  assert.equal(host.limit("huge").context, 1_000_000)
+  assert.deepEqual(["120", "120k", "120 000", "120 tys."].map(readTokens), Array(4).fill(120_000))
+  assert.deepEqual(["", "x", "20", "-5", "0"].map(readTokens), Array(5).fill(undefined))
 })
 test("one reminder when code changed and nothing ran since", async () => {
   const { host, write, idle } = await open({}, { "package.json": '{"scripts":{"test":"x","dev":"y"}}' })
