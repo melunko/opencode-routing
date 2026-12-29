@@ -1,11 +1,12 @@
 import { Plugin } from "@opencode/plugin"
 import { addAgents, limit } from "./agents.ts"
 import { coding } from "./coding.ts"
-import { locale, translator } from "./i18n.ts"
 import { policy } from "./prompts.ts"
 import { ModRPC } from "./rpc.ts"
 import { active, normalize, roles, type Choice, type Settings } from "./settings.ts"
 
+/** What the user sees in the conversation when the agent is asked to check its work. */
+const reminder = { en: "Better coding: check before you finish", pl: "Lepsze kodowanie: sprawdź, zanim skończysz" }
 const same = (one: Choice | undefined, two: Choice) => one?.providerID === two.providerID && one.id === two.id && (one.variant ?? "default") === (two.variant ?? "default")
 export default Plugin.define({
   id: "opencode-routing",
@@ -22,7 +23,7 @@ export default Plugin.define({
     const session = (sessionID: string) => ctx.session.get({ sessionID }).catch(() => undefined)
     // Before the first request of a turn, so the list of helpers in it is already right.
     await ctx.session.hook("prompt", load)
-    await coding(ctx, () => settings.coding, () => translator(locale(settings.ui))("reminder"))
+    await coding(ctx, () => settings.coding, () => reminder[settings.language])
     await ctx.session.hook("context", async event => {
       // OpenCode has written the helpers this agent may start into the description by now.
       const listed = event.tools.subagent?.description ?? ""

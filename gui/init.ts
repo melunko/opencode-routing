@@ -1,6 +1,6 @@
 import plugin from "@opencode/plugin"
 import ui from "@opencode/ui"
-import { choices, least, price, readTokens, roles, usable, type Choice, type Model, type Role, type Settings } from "./shared"
+import { available, choices, least, price, readTokens, roles, usable, type Choice, type Model, type Role, type Settings } from "./shared"
 
 type Change = Partial<Omit<Settings, "models" | "coding">> & { models?: Partial<Record<Role, Choice | null>>; coding?: Partial<Settings["coding"]> }
 
@@ -16,10 +16,12 @@ export default plugin.defineWindow((ctx) => {
     task.spawn(async () => { try { await run() } catch (error) { Toast.Error(t("title"), error instanceof Error && error.message ? error.message : t("failed")) } })
   }
   const place = () => { const directory = Sessions.Routed()?.directory || Composer.Directory(); return directory ? { directory } : {} }
-  async function sync(change?: Change) {
+  async function sync(change?: Change): Promise<void> {
     const answer = await Server.RpcAsync("opencode-routing", "settings", change ? { change } : {}, place())
     if (!answer.ok) throw new Error(answer.status === 404 ? t("noServer") : answer.json?.message ?? answer.error ?? t("failed"))
     settings = answer.json.output.settings as Settings
+    const language = I18n.Locale().id === "pl" ? "pl" : "en"
+    if (settings.language !== language) return sync({ language }) // for the one text the server writes
     changed.Fire()
   }
   async function loadModels() {
@@ -130,7 +132,7 @@ export default plugin.defineWindow((ctx) => {
         ui.settingsList({ title: t("helpers") }, [
           line("on", t("onHelp"), flip("on", on, on => ({ on }))),
           ...on ? [
-            ...roles.map(role => { const choice = settings!.models[role]; return line(role, t(`${role}Help`), ui.button({ key: `routing-pick-${role}`, text: choice ? short(label(choice)) : t("choose"), size: "small", variant: "neutral", maxW: 260, onPress: view.Handler(guard(() => pickModel(role))) })) }),
+            ...roles.map(role => { const choice = settings!.models[role]; const gone = !!choice && models.length > 0 && !available(choice, models); return line(role, gone ? t("gone") : t(`${role}Help`), ui.button({ key: `routing-pick-${role}`, text: choice ? short(label(choice)) : t("choose"), size: "small", variant: gone ? "danger" : "neutral", maxW: 260, onPress: view.Handler(guard(() => pickModel(role))) })) }),
             line("delegate", t(`${delegate}Help`), select("delegate", delegate, (["asked", "worth", "often"] as const).map(value => ({ value, label: t(value) })), value => sync({ delegate: value as Settings["delegate"] }))),
             line("askHeavy", t("askHeavyHelp"), flip("askHeavy", askHeavy, askHeavy => ({ askHeavy }))),
           ] : [],
@@ -138,12 +140,12 @@ export default plugin.defineWindow((ctx) => {
       ])
     })
   } })
-  const open = () => { opened = false; Layout.OpenSettings("main") } // another window or the terminal may have changed something
+  const open = () => { opened = false; Layout.OpenSettings("main") } // another window may have changed something
   ctx.AddCommand({ id: "open", title: t("title"), keywords: "routing helpers", slash: { name: "routing" }, run: open })
   ctx.AddCommand({ id: "coding", title: t("coding"), slash: { name: "coding" }, run: open })
 
   const refresh = () => { void sync().catch(() => {}) } // the button then stays away; the settings page says why
-  I18n.Changed.Connect(() => changed.Fire())
+  I18n.Changed.Connect(() => { changed.Fire(); refresh() })
   Models.Changed.Connect(() => changed.Fire())
   Server.Connected.Connect(up => { if (up) refresh() })
   Sessions.RoutedChanged.Connect(refresh)

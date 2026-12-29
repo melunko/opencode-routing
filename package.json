@@ -1,14 +1,14 @@
 {
   "name": "opencode-routing",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "The right model for each job in OpenCode: your main session leads and hands searching, planning, coding and hard problems to helpers on models you picked by hand.",
-  "keywords": ["opencode", "opencode-plugin", "routing", "subagents", "delegation"],
+  "description": "For the OpenCode desktop app: choose when a conversation is summarised, better coding for the agent, and helpers on models you pick by hand.",
+  "keywords": ["opencode", "opencode-plugin", "opencode-desktop", "routing", "subagents", "delegation"],
   "license": "MIT",
-  "exports": { ".": "./src/index.ts", "./tui": "./src/tui.tsx", "./gui-experimental": "./gui/plugin.toml", "./rpc": "./src/rpc.ts", "./package.json": "./package.json" },
+  "exports": { ".": "./src/index.ts", "./gui-experimental": "./gui/plugin.toml", "./rpc": "./src/rpc.ts", "./package.json": "./package.json" },
   "files": ["src", "gui", "README.pl.md"],
-  "engines": { "opencode": ">=2.6.7" },
+  "engines": { "opencode": ">=2.7.0" },
   "scripts": { "check": "tsc --noEmit && tsc --noEmit -p gui", "test": "node --test --experimental-transform-types --disable-warning=ExperimentalWarning test/*.test.ts" },
-  "dependencies": { "@opencode/plugin": "^2.6.0" },
-  "devDependencies": { "@opentui/core": "0.9.19", "@opentui/solid": "0.9.19", "@types/node": "^24.0.0", "solid-js": "1.9.21", "typescript": "5.8.2" }
+  "dependencies": { "@opencode/plugin": "^2.7.0" },
+  "devDependencies": { "@types/node": "^24.0.0", "typescript": "5.8.2" }
 }

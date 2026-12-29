@@ -6,7 +6,7 @@ import path from "node:path"
 import plugin from "../src/index.ts"
 import { isCode, onlyLooks, projectChecks, syntaxError, targets } from "../src/checks.ts"
 import { addRules, rules } from "../src/prompts.ts"
-import { defaults, normalize, parts, readTokens, type Coding } from "../src/settings.ts"
+import { defaults, normalize, readTokens, type Coding } from "../src/settings.ts"
 import { start } from "./host.ts"
 
 const folder = (files: Record<string, string> = {}) => {
@@ -121,4 +121,3 @@ test("the project's own checks are found, and a broken file is no reason to fail
   assert.deepEqual(await projectChecks(folder({ "package.json": "{", "go.mod": "x" })), ["go vet ./...", "go test ./..."]); assert.deepEqual(await projectChecks(folder()), [])
   assert.equal(await syntaxError(path.join(folder(), "gone.json"), "."), undefined); assert.equal(await syntaxError("a.ts", "."), undefined)
 })
-test("each part has a name and a help text", async () => { const { dictionaries } = await import("../src/i18n.ts"); for (const words of Object.values(dictionaries)) for (const part of parts) assert.ok(words[part] && words[`${part}Help`]) })

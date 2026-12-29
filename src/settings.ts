@@ -26,9 +26,10 @@ export interface Settings {
   /** A permission question before each start of the heavy worker. */
   askHeavy: boolean
   coding: Coding
-  ui: "auto" | "en" | "pl"
+  /** The language of the app, for the one text the server writes. */
+  language: "en" | "pl"
 }
-export const defaults: Settings = { on: true, models: {}, delegate: "worth", askHeavy: true, coding: { on: true, rules: true, lean: true, errors: true, finish: true, memory: 170_000 }, ui: "auto" }
+export const defaults: Settings = { on: true, models: {}, delegate: "worth", askHeavy: true, coding: { on: true, rules: true, lean: true, errors: true, finish: true, memory: 170_000 }, language: "en" }
 export const parts = ["rules", "lean", "errors", "finish", "memory"] as const satisfies readonly (keyof Coding)[]
 /** Below this the instructions and the kept messages alone could fill the memory, and every step would summarise again. */
 export const leastMemory = 50_000
@@ -55,7 +56,7 @@ export function normalize(value: unknown): Settings {
   const memory: unknown = input.coding?.memory // a switch until 0.2.1
   if (memory === false || memory === 0) coding.memory = 0
   else if (typeof memory === "number" && Number.isInteger(memory) && memory >= leastMemory) coding.memory = memory
-  return { on: flag(input.on, defaults.on), models, delegate: pick(input.delegate, ["asked", "worth", "often"], defaults.delegate), askHeavy: flag(input.askHeavy, defaults.askHeavy), coding, ui: pick(input.ui, ["auto", "en", "pl"], defaults.ui) }
+  return { on: flag(input.on, defaults.on), models, delegate: pick(input.delegate, ["asked", "worth", "often"], defaults.delegate), askHeavy: flag(input.askHeavy, defaults.askHeavy), coding, language: pick(input.language, ["en", "pl"], defaults.language) }
 }
 /** The roles that work now. */
 export const active = (settings: Settings) => settings.on ? roles.filter(role => settings.models[role]) : []

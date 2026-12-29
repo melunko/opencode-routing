@@ -56,5 +56,6 @@
   "codingTurnOn": "Switch on",
   "helpers": "Helpers",
   "pageHint": "Better work of the agent itself, and helpers on models you pick.",
-  "noServer": "The server part of the mod is not running. Restart OpenCode."
+  "noServer": "The server part of the mod is not running. Restart OpenCode.",
+  "gone": "The provider is disconnected or no longer has this model. Until you pick another one, the main session does this itself."
 }

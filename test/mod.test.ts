@@ -1,8 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import plugin from "../src/index.ts"
-import { dictionaries, helpLines, locale, type Key } from "../src/i18n.ts"
-import { available, label, matches, price, spent, usable, type Model } from "../src/models.ts"
 import { policy } from "../src/prompts.ts"
 import { defaults, normalize, roles } from "../src/settings.ts"
 import { start } from "./host.ts"
@@ -13,15 +11,8 @@ const last = (agent: { permissions: { action: string; resource: string; effect: 
 const list = (...ids: string[]) => ({ subagent: { description: `Spawns an agent.\n\nAvailable subagents:${ids.map(id => `\n- ${id}: text`).join("")}`, input: {} } })
 const ask = async (host: Awaited<ReturnType<typeof start>>, tools: object) => (await host.fire("session.context", { agent: "build", tools, system: [] as { text: string }[] })).system.map(part => part.text).join()
 
-test("both languages say everything and keep their placeholders", () => {
-  for (const key of Object.keys(dictionaries.en) as Key[]) {
-    assert.ok(dictionaries.pl[key], key)
-    assert.deepEqual(dictionaries.pl[key].match(/\{\w+\}/g), dictionaries.en[key].match(/\{\w+\}/g), key)
-  }
-  assert.equal(locale("auto", "pl-PL"), "pl"); assert.equal(locale("auto", "de-DE"), "en"); assert.equal(locale("en", "pl-PL"), "en")
-})
 test("damaged settings fall back to the defaults, and a half-written model counts as none", () => {
-  for (const value of [null, "x", { on: 1, ui: "xx", delegate: 3, models: { scout: { id: "a" }, worker: null, boss: fast } }]) assert.deepEqual(normalize(value), defaults)
+  for (const value of [null, "x", { on: 1, language: "xx", delegate: 3, models: { scout: { id: "a" }, worker: null, boss: fast } }]) assert.deepEqual(normalize(value), defaults)
   assert.deepEqual(normalize({ models: { scout: { ...fast, variant: "" }, heavy: { ...coder, extra: 1 } } }).models, { scout: fast, heavy: coder })
 })
 test("without a model for any role, and switched off, OpenCode stays as it is", async () => {
@@ -94,22 +85,4 @@ test("each way of handing out work has its own rules and stays short", () => {
   assert.equal(new Set(texts).size, 3); assert.match(texts[0]!, /only when the user asks/); assert.doesNotMatch(texts[0]!, /give it to heavy|Hand it over when/)
   for (const text of texts) assert.ok(text.length < 3600, String(text.length)) // about 800 tokens in every request
   assert.equal(policy([], "worth"), undefined)
-})
-test("every help text fits the lines the map keeps free, from 60 columns up", () => {
-  const lines = (text: string, width: number) => { let count = 1, used = -1; for (const { length } of text.split(" ")) if ((used += length + 1) > width) { count++; used = length } return count }
-  for (const words of Object.values(dictionaries)) for (const key of Object.keys(words).filter(key => key.endsWith("Help")) as Key[]) {
-    const text = (roles as readonly string[]).includes(key.slice(0, -4)) ? `${words[key]} ${words.unset}` : words[key]
-    for (let terminal = 60; terminal < 130; terminal++) { const width = Math.min(88, terminal - 2) - 6; assert.ok(lines(text, width - 2) <= helpLines(width), `${key} at ${terminal}: ${text}`) }
-  }
-})
-test("the model list: what can be a helper, how it is found and what it costs", () => {
-  const model = (change: Partial<Model> = {}): Model => ({ id: "anthropic/claude-haiku-5.5", providerID: "openrouter", name: "Claude Haiku 5.5", status: "active", enabled: true, capabilities: { tools: true }, variants: [{ id: "low" }], cost: [{ input: 0.1, output: 0.5 }], time: { released: 1 }, ...change })
-  assert.ok(usable(model())); for (const change of [{ enabled: false }, { status: "deprecated" }, { capabilities: { tools: false } }, { type: "image" }]) assert.ok(!usable(model(change)))
-  for (const query of ["haiku", "5.5 claude", "openrouter/anthropic/claude-haiku-5.5", "OPENROUTER haiku"]) assert.ok(matches(query, model(), "OpenRouter"), query)
-  assert.ok(!matches("haiku venice", model(), "OpenRouter"))
-  assert.equal(price(model()), "$0.10 / $0.50"); assert.equal(price(model({ cost: [{ input: 0.02, output: 4 }] })), "$0.020 / $4"); assert.equal(price(model({ cost: [{ input: 0, output: 0 }] })), ""); assert.equal(price(model({ cost: [] })), "")
-  assert.equal(spent(0), ""); assert.equal(spent(0.004), "<$0.01"); assert.equal(spent(1.239), "$1.24")
-  const choice = { providerID: "openrouter", id: "anthropic/claude-haiku-5.5" }
-  assert.ok(available(choice, [model()])); assert.ok(available({ ...choice, variant: "low" }, [model()])); assert.ok(!available({ ...choice, variant: "max" }, [model()])); assert.ok(!available({ ...choice, providerID: "venice" }, [model()]))
-  assert.equal(label({ ...choice, variant: "low" }, [model()]), "Claude Haiku 5.5 · low"); assert.equal(label(fast, []), "small/fast")
 })

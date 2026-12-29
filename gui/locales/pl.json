@@ -56,5 +56,6 @@
   "codingTurnOn": "Włącz",
   "helpers": "Pomocnicy",
   "pageHint": "Lepsza praca samego agenta oraz pomocnicy na modelach, które wybierasz.",
-  "noServer": "Serwerowa część moda nie działa. Uruchom OpenCode ponownie."
+  "noServer": "Serwerowa część moda nie działa. Uruchom OpenCode ponownie.",
+  "gone": "Dostawca jest odłączony albo nie ma już tego modelu. Dopóki nie wybierzesz innego, główna sesja robi to sama."
 }
