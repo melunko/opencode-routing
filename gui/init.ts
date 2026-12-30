@@ -1,11 +1,12 @@
 import plugin from "@opencode/plugin"
 import ui from "@opencode/ui"
+import { together } from "./together"
 import { available, choices, least, price, readTokens, roles, usable, type Choice, type Model, type Role, type Settings } from "./shared"
 
 type Change = Partial<Omit<Settings, "models" | "coding">> & { models?: Partial<Record<Role, Choice | null>>; coding?: Partial<Settings["coding"]> }
 
 export default plugin.defineWindow((ctx) => {
-  const { Server, Sessions, Models, Composer, Layout, Dialog, Popover, Toast, I18n, Theme } = ctx.services
+  const { Server, Sessions, Models, Composer, Layout, Dialog, Toast, I18n, Theme } = ctx.services
   const t = (key: string, args?: Record<string, unknown>) => I18n.T(key, args)
   const changed = ctx.CreateSignal<[]>()
   let settings: Settings | undefined
@@ -52,37 +53,38 @@ export default plugin.defineWindow((ctx) => {
     const own = window ? Math.max(0, Math.min(Math.floor(window * 0.85), window - 16_000)) : 0
     return { used, chosen, limit: chosen && (!own || chosen <= own + 1000) ? chosen : own, short: !!chosen && !!own && own + 1000 < chosen }
   }
+  /** The conversation on screen before Settings opened. */
+  let recent = ""
   ctx.AddSlot({ id: "memory", at: "session.panel.end", render: (view, props) => {
     const id = props.sessionId
     if (!id || !settings || Layout.PanelState("context:main", id) !== "visible") return null
     const { limit } = fill(id), session = Sessions.Get(id)
-    return view.Memo("memory", version(`${session?.version}:${limit}`), () => ui.row({}, [ui.button({ // the host replaces the key of a slot's root, and the popover needs this one
-      key: "routing-memory", text: limit ? t("memoryAt", { count: I18n.Number(Math.round(limit / 1000)) }) : t("memoryPick"), size: "small", variant: "ghost-muted", menuTrigger: true, help: t("memoryPick"),
-      onPress: view.Handler(() => { Popover.Toggle({ id: "memory", anchorKey: "routing-memory", align: "end", data: { sessionId: id } }) }),
-    })]))
+    return view.Memo("memory", version(`${session?.version}:${limit}`), () => ui.button({
+      key: "routing-memory", text: limit ? t("memoryAt", { count: I18n.Number(Math.round(limit / 1000)) }) : t("memory"), size: "small", variant: "ghost-muted", help: t("memoryChange"),
+      onPress: view.Handler(() => { recent = id; open("memory") }),
+    }))
   } })
   const chip = (view: View, text: string, selected: boolean, run: () => unknown) =>
-    ui.button({ key: `routing-chip-${text}`, text, size: "small", variant: selected ? "contrast" : "neutral", onPress: view.Handler(guard(run)) })
-  ctx.AddPopover({ id: "memory", title: t("memoryPick"), width: 340, render: (view, props) => {
-    const id = String(props.data?.sessionId ?? ""), session = Sessions.Get(id)
-    if (!settings) return null
-    const { coding } = settings, { used, limit, chosen, short } = fill(id)
-    return view.Memo("popover", version(`${session?.version}:${limit}`), () => ui.col({ w: 340, pad: 14, gap: 12, radius: 8, fill: "surface-1", shadow: "floating", role: "group", label: t("memoryPick") }, [
-      ui.text(t("memoryPick"), { size: 13, weight: "medium", color: "text-strong" }),
-      ...limit ? [ui.col({ w: "full", gap: 6 }, [
-        ui.progressBar({ value: Math.min(used, limit), max: limit, height: 6, ...(used / limit >= 0.85 ? { tone: "warning" as const } : {}) }),
-        ui.text(t("memoryUsed", { used: I18n.Number(Math.round(used / 1000)), limit: I18n.Number(Math.round(limit / 1000)) }), { size: 12, tabular: true, color: "text-weak" }),
-      ])] : [],
-      ...coding.on ? [
+    ui.button({ key: `routing-chip-${text}`, text, size: "normal", variant: selected ? "contrast" : "neutral", pressed: selected, onPress: view.Handler(guard(run)) })
+  function memory(view: View) {
+    const { coding } = settings!, { used, limit, chosen, short } = fill(Sessions.Routed()?.id ?? recent)
+    if (!coding.on) return ui.settingsList({ title: t("groupMemory") }, [ui.settingsRow({ id: "memory", title: t("memory"), description: t("memoryCoding") }, chip(view, t("codingTurnOn"), false, () => sync({ coding: { on: true } })))])
+    const full = !!limit && used > limit
+    return ui.settingsList({ title: t("groupMemory") }, [
+      ui.settingsRow({ id: "memory", title: t("memory"), description: `${t("memoryHelp")} ${t("memoryAll")}` }, ui.text(coding.memory ? count(coding.memory) : t("memoryOff"), { size: 13, weight: "medium", color: "text-strong" })),
+      ui.col({ w: "full", py: 14, gap: 14 }, [
         ui.row({ w: "full", gap: 6, wrap: true }, [
-          ...choices.map(tokens => chip(view, String(tokens / 1000), chosen === tokens, () => setMemory(tokens))),
-          chip(view, chosen && !choices.includes(chosen) ? t("memoryOwnIs", { count: I18n.Number(chosen / 1000) }) : t("memoryOwn"), !!chosen && !choices.includes(chosen), ownMemory),
-          chip(view, t("memoryOff"), !chosen, () => setMemory(0)),
+          ...choices.map(tokens => chip(view, t("thousand", { count: tokens / 1000 }), coding.memory === tokens, () => setMemory(tokens))),
+          chip(view, coding.memory && !choices.includes(coding.memory) ? t("memoryOwnIs", { count: I18n.Number(coding.memory / 1000) }) : t("memoryOwn"), !!coding.memory && !choices.includes(coding.memory), ownMemory),
+          chip(view, t("memoryOff"), !coding.memory, () => setMemory(0)),
         ]),
-        ui.text([short ? t("memoryShort", { count: I18n.Number(Math.round(limit / 1000)) }) : used > limit && limit ? t("memoryNow") : t("memoryHelp"), t("memoryAll")].join(" "), { size: 12, lineHeight: 17, color: short || used > limit && limit ? "status-warning" : "text-weaker", wrap: true }),
-      ] : [ui.text(t("memoryCoding"), { size: 12, lineHeight: 17, color: "text-weak", wrap: true }), ui.row({}, [chip(view, t("codingTurnOn"), true, () => sync({ coding: { on: true } }))])],
-    ]))
-  } })
+        ...limit && used ? [ui.col({ w: "full", gap: 6 }, [
+          ui.progressBar({ value: Math.min(used, limit), max: limit, height: 6, ...(used / limit >= 0.85 ? { tone: "warning" as const } : {}) }),
+          ui.text([t("memoryUsed", { used: I18n.Number(Math.round(used / 1000)), limit: I18n.Number(Math.round(limit / 1000)) }), chosen && short ? t("memoryShort", { count: I18n.Number(Math.round(limit / 1000)) }) : full ? t("memoryNow") : ""].filter(Boolean).join(". "), { size: 12, lineHeight: 17, tabular: true, wrap: true, color: short || full ? "status-warning" : "text-weak" }),
+        ])] : [],
+      ]),
+    ])
+  }
 
   // Settings
   const label = (choice: Choice) => { const model = models.find(item => item.providerID === choice.providerID && item.id === choice.id); return `${model?.name ?? choice.id}${choice.variant ? ` · ${choice.variant}` : ""}` }
@@ -111,8 +113,8 @@ export default plugin.defineWindow((ctx) => {
     await sync({ models: { [role]: { providerID: model.providerID, id: model.id, ...(variant ? { variant } : {}) } } })
   }
   const short = (text: string) => text.length > 30 ? `${text.slice(0, 29).trim()}…` : text // a button does not shorten its own text
-  const entries = ["memory", "coding", "rules", "lean", "errors", "finish", "on", ...roles, "delegate", "askHeavy"].map(id => ({ id, title: t(id) }))
-  ctx.AddSettingsPage({ id: "main", title: t("title"), description: t("pageHint"), icon: "routing:helpers", entries, render: view => {
+  const entries = () => ["memory", "coding", "rules", "lean", "errors", "finish", "on", ...roles, "delegate", "askHeavy"].map(id => ({ id, title: t(id) }))
+  const page = together(ctx, { id: "routing", name: () => t("title"), hint: () => t("pageHint"), icon: "routing:helpers", order: 3, entries, render: view => {
     if (!opened) { opened = true; guard(async () => { await sync(); await loadModels() })() }
     return view.Memo("page", version(), () => {
       if (!settings) return ui.row({ w: "full", pad: 24, center: true }, [ui.loader({ size: 16 })])
@@ -120,12 +122,11 @@ export default plugin.defineWindow((ctx) => {
       const line = (id: string, description: string, control: UiNode) => ui.settingsRow({ id, title: t(id), description }, control)
       const flip = (id: string, checked: boolean, change: (checked: boolean) => Change) => ui.switch({ key: `routing-${id}`, label: t(id), checked, onChange: view.Handler(event => guard(() => sync(change(event.checked === true)))()) })
       const select = (id: string, value: string, options: { value: string; label: string }[], run: (value: string) => unknown) => ui.select({ key: `routing-${id}`, value, options, onChange: view.Handler(event => guard(() => run(event.value ?? ""))()) })
-      const sizes = [...new Set([...choices, ...coding.memory ? [coding.memory] : []])].sort((one, two) => one - two)
       return ui.col({ w: "full", gap: 24 }, [
+        memory(view),
         ui.settingsList({ title: t("coding") }, [
           line("coding", t("codingOnHelp"), flip("coding", coding.on, on => ({ coding: { on } }))),
           ...coding.on ? [
-            line("memory", t("memoryHelp"), select("memory-size", String(coding.memory), [...sizes.map(size => ({ value: String(size), label: count(size) })), { value: "own", label: t("memoryOwn") }, { value: "0", label: t("memoryOff") }], value => value === "own" ? ownMemory() : setMemory(Number(value)))),
             ...(["rules", "lean", "errors", "finish"] as const).map(part => line(part, t(`${part}Help`), flip(part, coding[part], value => ({ coding: { [part]: value } })))),
           ] : [],
         ]),
@@ -140,9 +141,9 @@ export default plugin.defineWindow((ctx) => {
       ])
     })
   } })
-  const open = () => { opened = false; Layout.OpenSettings("main") } // another window may have changed something
-  ctx.AddCommand({ id: "open", title: t("title"), keywords: "routing helpers", slash: { name: "routing" }, run: open })
-  ctx.AddCommand({ id: "coding", title: t("coding"), slash: { name: "coding" }, run: open })
+  function open(target?: string) { opened = false; page(target) } // another window may have changed something
+  ctx.AddCommand({ id: "open", title: t("title"), keywords: "routing helpers", slash: { name: "routing" }, run: () => open() })
+  ctx.AddCommand({ id: "coding", title: t("coding"), slash: { name: "coding" }, run: () => open("coding") })
 
   const refresh = () => { void sync().catch(() => {}) } // the button then stays away; the settings page says why
   I18n.Changed.Connect(() => { changed.Fire(); refresh() })

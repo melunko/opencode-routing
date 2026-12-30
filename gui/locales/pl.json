@@ -1,5 +1,8 @@
 {
-  "title": "Routing",
+  "memoryChange": "Zmień w ustawieniach",
+  "thousand": "{{count}} tys.",
+  "groupMemory": "Streszczanie rozmowy",
+  "title": "Reip Routing",
   "failed": "Coś poszło nie tak",
   "scout": "Scout",
   "planner": "Planner",

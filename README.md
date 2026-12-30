@@ -1,11 +1,11 @@
-# opencode-routing · desktop edition
+# Reip Routing · desktop edition
 
 The right model for each job in the [OpenCode](https://opencode.ai) desktop app. Your main session plans, decides and
 checks. It hands searching, planning, coding and the hard problems to helpers, each on a model **you** picked. The mod also
 makes the agent itself [code better](#better-coding) and lets you choose [when a conversation is summarised](#when-a-conversation-is-summarised).
 [Wersja polska](README.pl.md)
 
-![Choose when a conversation is summarised, right in the Context panel](docs/summary.png)
+![Choose when a conversation is summarised, how the agent codes and who helps it](docs/settings.png)
 
 ## Install
 
@@ -18,14 +18,14 @@ Requires the [OpenCode desktop app](https://opencode.ai/download) 2.7 or newer a
 }
 ```
 
-Restart OpenCode and allow the mod when it asks. Better coding works at once. For helpers, open **Settings › Routing** (`/routing`) and pick a model for at least one of them; the mod never picks a model for you. `#main` keeps it up to date: OpenCode looks for a new version at
+Restart OpenCode and allow the mod when it asks. Better coding works at once. For helpers, open **Settings › Reip mods › Reip Routing** (`/routing`) and pick a model for at least one of them; the mod never picks a model for you. `#main` keeps it up to date: OpenCode looks for a new version at
 every start and once a day. To uninstall, remove the line. All three mods at once: [opencode-mods](https://github.com/melunko/opencode-mods).
 
 ## When a conversation is summarised
 
 OpenCode waits until 85% of the model's window is full. With a window of a million tokens that is late and expensive. Open
-the **Context** panel: the button above it shows your number, 170,000 tokens at first. Click it to pick another one, enter
-your own from 50,000, or leave it to OpenCode. Less is cheaper, but details can get lost. The number applies to all
+the **Context** panel: the button above it shows your number, 170,000 tokens at first. Click it and the settings open, where you pick
+another one, enter your own from 50,000, or leave it to OpenCode. Less is cheaper, but details can get lost. The number applies to all
 conversations, and OpenCode's own figures in the panel follow with the next message.
 
 ## The helpers
@@ -42,9 +42,7 @@ way to try this. You can also ask for one by name: "use the scout to find…", "
 
 While they work, OpenCode lists them in the conversation. Open one to watch it or to stop it.
 
-## Settings › Routing
-
-![Better coding and helpers in the settings](docs/settings.png)
+## Settings › Reip mods › Reip Routing
 
 - **Models**: one per helper, with its reasoning effort when the model has levels. Search by name or ID; prices are shown when the provider states them.
 - **Hands out work**: *when it pays off* (large searches and changes; small jobs stay), *whenever it can*, or *only when I ask*.
@@ -54,7 +52,7 @@ While they work, OpenCode lists them in the conversation. Open one to watch it o
 ## Better coding
 
 OpenCode 2 tells the model two sentences about writing code, shows it no errors after an edit, and lets it finish without a
-check. **Settings › Routing** lists what this mod adds. Each part can be switched off:
+check. **Settings › Reip mods › Reip Routing** lists what this mod adds. Each part can be switched off:
 
 | Part | What it does |
 | --- | --- |

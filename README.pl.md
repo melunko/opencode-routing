@@ -1,11 +1,11 @@
-# opencode-routing · edycja desktop
+# Reip Routing · edycja desktop
 
 Właściwy model do każdej roboty w aplikacji desktopowej [OpenCode](https://opencode.ai). Główna sesja planuje, decyduje
 i sprawdza. Szukanie, planowanie, pisanie kodu i trudne problemy oddaje pomocnikom, a model dla każdego z nich wybierasz
 **Ty**. Mod sprawia też, że sam agent [lepiej koduje](#lepsze-kodowanie), i pozwala wybrać, [kiedy streszczać rozmowę](#kiedy-streszczać-rozmowę).
 [English version](README.md)
 
-![Wybór, kiedy streszczać rozmowę, prosto w panelu Kontekst](docs/summary.png)
+![Kiedy streszczać rozmowę, jak agent koduje i kto mu pomaga](docs/settings.png)
 
 ## Instalacja
 
@@ -18,14 +18,14 @@ Wymaga [aplikacji desktopowej OpenCode](https://opencode.ai/download) 2.7 lub no
 }
 ```
 
-Uruchom OpenCode ponownie i zezwól na mod, gdy zapyta. Lepsze kodowanie działa od razu. Pomocników włączysz w **Ustawienia › Routing** (`/routing`), wybierając model co najmniej jednemu; mod nigdy nie wybiera modelu za Ciebie. `#main` dba o aktualizacje: OpenCode szuka nowej wersji przy
+Uruchom OpenCode ponownie i zezwól na mod, gdy zapyta. Lepsze kodowanie działa od razu. Pomocników włączysz w **Ustawienia › Mody Reip › Reip Routing** (`/routing`), wybierając model co najmniej jednemu; mod nigdy nie wybiera modelu za Ciebie. `#main` dba o aktualizacje: OpenCode szuka nowej wersji przy
 każdym starcie i raz dziennie. Żeby odinstalować, usuń ten wpis. Wszystkie trzy mody naraz: [opencode-mods](https://github.com/melunko/opencode-mods).
 
 ## Kiedy streszczać rozmowę
 
 OpenCode czeka, aż zapełni się 85% okna modelu. Przy oknie na milion tokenów to późno i drogo. Otwórz panel **Kontekst**:
-przycisk nad nim pokazuje Twoją liczbę, na początku 170 tysięcy tokenów. Kliknij go, żeby wybrać inną, wpisz własną od
-50 tysięcy albo zostaw to OpenCode. Mniej znaczy taniej, ale mogą zginąć szczegóły. Liczba dotyczy wszystkich rozmów,
+przycisk nad nim pokazuje Twoją liczbę, na początku 170 tysięcy tokenów. Kliknij go, a otworzą się ustawienia: wybierz
+tam inną, wpisz własną od 50 tysięcy albo zostaw to OpenCode. Mniej znaczy taniej, ale mogą zginąć szczegóły. Liczba dotyczy wszystkich rozmów,
 a liczby samego OpenCode w panelu zmienią się przy następnej wiadomości.
 
 ## Pomocnicy
@@ -42,9 +42,7 @@ Możesz też wymienić pomocnika sam: „użyj scouta i znajdź…”, „daj to
 
 Gdy pracują, OpenCode pokazuje ich w rozmowie. Otwórz jednego, żeby go podejrzeć albo zatrzymać.
 
-## Ustawienia › Routing
-
-![Lepsze kodowanie i pomocnicy w ustawieniach](docs/settings.png)
+## Ustawienia › Mody Reip › Reip Routing
 
 - **Modele**: po jednym na pomocnika, razem z poziomem myślenia, jeśli model go ma. Szukasz po nazwie lub ID, a ceny widać, gdy podaje je dostawca.
 - **Rozdaje pracę**: *gdy się opłaca* (duże poszukiwania i zmiany, drobne zostają), *kiedy tylko może* albo *tylko na moją prośbę*.
@@ -54,7 +52,7 @@ Gdy pracują, OpenCode pokazuje ich w rozmowie. Otwórz jednego, żeby go podejr
 ## Lepsze kodowanie
 
 OpenCode 2 mówi modelowi o pisaniu kodu dwa zdania, nie pokazuje mu błędów po edycji i pozwala skończyć bez sprawdzenia.
-**Ustawienia › Routing** pokazują, co dodaje ten mod. Każdą część można wyłączyć:
+**Ustawienia › Mody Reip › Reip Routing** pokazują, co dodaje ten mod. Każdą część można wyłączyć:
 
 | Część | Co robi |
 | --- | --- |

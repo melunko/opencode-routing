@@ -1,5 +1,8 @@
 {
-  "title": "Routing",
+  "memoryChange": "Change it in Settings",
+  "thousand": "{{count}}k",
+  "groupMemory": "Summarising the conversation",
+  "title": "Reip Routing",
   "failed": "Something went wrong",
   "scout": "Scout",
   "planner": "Planner",
