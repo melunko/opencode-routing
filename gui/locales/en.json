@@ -60,5 +60,12 @@
   "helpers": "Helpers",
   "pageHint": "Better work of the agent itself, and helpers on models you pick.",
   "noServer": "The server part of the mod is not running. Restart OpenCode.",
-  "gone": "The provider is disconnected or no longer has this model. Until you pick another one, the main session does this itself."
+  "gone": "The provider is disconnected or no longer has this model. Until you pick another one, the main session does this itself.",
+  "groupFinder": "Choosing a model",
+  "finder": "Find a model by its technical name",
+  "finderHelp": "A magnifying glass beside the model. Paste a name such as deepseek/deepseek-v4.1-flash:nitro and pick the provider.",
+  "finderHint": "Paste a name, for example one copied from OpenRouter. You then pick one of your providers that have the model.",
+  "finderNone": "None of your providers has this model.",
+  "finderDropped": "No provider here lists the ending {{ending}}, so you get the model without it.",
+  "finderPick": "Pick the provider."
 }

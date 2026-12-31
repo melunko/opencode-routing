@@ -28,6 +28,12 @@ the **Context** panel: the button above it shows your number, 170,000 tokens at 
 another one, enter your own from 50,000, or leave it to OpenCode. Less is cheaper, but details can get lost. The number applies to all
 conversations, and OpenCode's own figures in the panel follow with the next message.
 
+## Find a model by its technical name
+
+The magnifying glass beside the model (`/find-model`) takes a name such as `deepseek/deepseek-v4.1-flash:nitro`, the way OpenRouter
+writes it, and lists your providers that have that model, with prices. If none of them lists the ending, such as `:nitro`, the mod says
+so and offers the model without it. Can be switched off in the settings.
+
 ## The helpers
 
 | Helper | What it does | Model to pick | Changes files |

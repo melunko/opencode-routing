@@ -60,5 +60,12 @@
   "helpers": "Pomocnicy",
   "pageHint": "Lepsza praca samego agenta oraz pomocnicy na modelach, które wybierasz.",
   "noServer": "Serwerowa część moda nie działa. Uruchom OpenCode ponownie.",
-  "gone": "Dostawca jest odłączony albo nie ma już tego modelu. Dopóki nie wybierzesz innego, główna sesja robi to sama."
+  "gone": "Dostawca jest odłączony albo nie ma już tego modelu. Dopóki nie wybierzesz innego, główna sesja robi to sama.",
+  "groupFinder": "Wybór modelu",
+  "finder": "Znajdź model po nazwie technicznej",
+  "finderHelp": "Lupa obok modelu. Wklejasz nazwę, na przykład deepseek/deepseek-v4.1-flash:nitro, i wybierasz dostawcę.",
+  "finderHint": "Wklej nazwę, na przykład skopiowaną z OpenRoutera. Potem wybierzesz jednego z Twoich dostawców, którzy mają ten model.",
+  "finderNone": "Żaden z Twoich dostawców nie ma tego modelu.",
+  "finderDropped": "Żaden dostawca nie ma tu końcówki {{ending}}, więc dostaniesz model bez niej.",
+  "finderPick": "Wybierz dostawcę."
 }

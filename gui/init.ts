@@ -1,7 +1,7 @@
 import plugin from "@opencode/plugin"
 import ui from "@opencode/ui"
 import { together } from "./together"
-import { available, choices, least, price, readTokens, roles, usable, type Choice, type Model, type Role, type Settings } from "./shared"
+import { available, choices, find, least, price, readTokens, roles, usable, type Choice, type Model, type Role, type Settings } from "./shared"
 
 type Change = Partial<Omit<Settings, "models" | "coding">> & { models?: Partial<Record<Role, Choice | null>>; coding?: Partial<Settings["coding"]> }
 
@@ -112,18 +112,47 @@ export default plugin.defineWindow((ctx) => {
     }
     await sync({ models: { [role]: { providerID: model.providerID, id: model.id, ...(variant ? { variant } : {}) } } })
   }
+  // A model by its technical name. The app's own list cannot be changed, and it finds nothing for "maker/model:nitro".
+  const findModel = guard(async () => {
+    const answer = loadModels()
+    answer.catch(() => {}) // awaited below, after the name is typed
+    // Read once: there can be a thousand models, and every reading copies them all.
+    const names = new Map(Models.List().map(model => [model.providerId, model.providerName ?? model.providerId])), provider = (id: string) => names.get(id) ?? id
+    for (let text = "", body = t("finderHint"); ;) {
+      const typed = await Dialog.PromptAsync({ title: t("finder"), body, placeholder: "deepseek/deepseek-v4.1-flash:nitro", initial: text })
+      if (!typed?.trim()) return
+      await answer
+      const { groups, dropped } = find(typed, models.filter(usable), provider), all = groups.flatMap(group => group.models), key = (model: Model) => `${model.providerID}/${model.id}`
+      const missing = dropped ? t("finderDropped", { ending: dropped }) : ""
+      text = typed
+      if (!all.length) { body = t("finderNone"); continue }
+      let model: Model | undefined = all[0]
+      if (all.length > 1) {
+        const picked = await Dialog.SelectAsync({ title: groups.length > 1 ? t("finder") : groups[0]!.name, body: missing || t("finderPick"), placeholder: t("search"), options: groups.flatMap(group => group.models.map(item => ({
+          value: key(item), label: provider(item.providerID), description: [item.id, price(item, amount => I18n.Number(amount, { style: "currency" }))].filter(Boolean).join(" · "), ...(groups.length > 1 ? { group: group.name } : {}),
+        }))) })
+        model = all.find(item => key(item) === picked)
+        if (!model) return
+      } else if (missing) Toast.Info(`${provider(model!.providerID)} / ${model!.name}`, missing)
+      return Composer.SetModel(model!.providerID, model!.id)
+    }
+  })
+  ctx.AddCommand({ id: "finder", title: t("finder"), slash: { name: "find-model" }, run: findModel })
+  ctx.AddSlot({ id: "finder", at: "composer.toolbar", order: 0, render: view => view.Memo("finder", version(), () => settings?.finder
+    ? ui.row({}, [ui.iconButton({ key: "routing-finder", icon: "magnifying-glass", variant: "ghost-muted", size: "normal", label: t("finder"), help: t("finder"), onPress: view.Handler(findModel) })]) : null) })
   const short = (text: string) => text.length > 30 ? `${text.slice(0, 29).trim()}…` : text // a button does not shorten its own text
-  const entries = () => ["memory", "coding", "rules", "lean", "errors", "finish", "on", ...roles, "delegate", "askHeavy"].map(id => ({ id, title: t(id) }))
+  const entries = () => ["memory", "finder", "coding", "rules", "lean", "errors", "finish", "on", ...roles, "delegate", "askHeavy"].map(id => ({ id, title: t(id) }))
   const page = together(ctx, { id: "routing", name: () => t("title"), hint: () => t("pageHint"), icon: "routing:helpers", order: 3, entries, render: view => {
     if (!opened) { opened = true; guard(async () => { await sync(); await loadModels() })() }
     return view.Memo("page", version(), () => {
       if (!settings) return ui.row({ w: "full", pad: 24, center: true }, [ui.loader({ size: 16 })])
-      const { coding, on, delegate, askHeavy } = settings
+      const { coding, on, delegate, askHeavy, finder } = settings
       const line = (id: string, description: string, control: UiNode) => ui.settingsRow({ id, title: t(id), description }, control)
       const flip = (id: string, checked: boolean, change: (checked: boolean) => Change) => ui.switch({ key: `routing-${id}`, label: t(id), checked, onChange: view.Handler(event => guard(() => sync(change(event.checked === true)))()) })
       const select = (id: string, value: string, options: { value: string; label: string }[], run: (value: string) => unknown) => ui.select({ key: `routing-${id}`, value, options, onChange: view.Handler(event => guard(() => run(event.value ?? ""))()) })
       return ui.col({ w: "full", gap: 24 }, [
         memory(view),
+        ui.settingsList({ title: t("groupFinder") }, [line("finder", t("finderHelp"), flip("finder", finder, finder => ({ finder })))]),
         ui.settingsList({ title: t("coding") }, [
           line("coding", t("codingOnHelp"), flip("coding", coding.on, on => ({ coding: { on } }))),
           ...coding.on ? [

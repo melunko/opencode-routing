@@ -28,6 +28,12 @@ przycisk nad nim pokazuje Twoją liczbę, na początku 170 tysięcy tokenów. Kl
 tam inną, wpisz własną od 50 tysięcy albo zostaw to OpenCode. Mniej znaczy taniej, ale mogą zginąć szczegóły. Liczba dotyczy wszystkich rozmów,
 a liczby samego OpenCode w panelu zmienią się przy następnej wiadomości.
 
+## Szukanie modelu po nazwie technicznej
+
+Lupa obok modelu (`/find-model`) przyjmuje nazwę taką jak `deepseek/deepseek-v4.1-flash:nitro`, czyli zapisaną jak w OpenRouterze,
+i pokazuje Twoich dostawców, którzy mają ten model, razem z cenami. Jeśli żaden nie ma końcówki, na przykład `:nitro`, mod to mówi
+i proponuje model bez niej. Można to wyłączyć w ustawieniach.
+
 ## Pomocnicy
 
 | Pomocnik | Co robi | Jaki model wybrać | Zmienia pliki |
