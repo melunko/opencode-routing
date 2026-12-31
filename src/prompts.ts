@@ -68,7 +68,7 @@ export function policy(available: readonly Role[], delegate: Settings["delegate"
 You lead: you talk to the user, decide, and answer for the result. Your helpers (${available.join(", ")}) start through the subagent tool, each on a model the user picked by hand, so never pass \`model\`. When a model is not available, tell the user to open /routing and do the work yourself.`,
     delegate === "asked"
       ? "Start a helper only when the user asks for one or names one. Otherwise do the work yourself."
-      : `Decide before your first search or edit who does it. The user installed these helpers to keep your context free for decisions. Hand it over when:
+      : `By installing these helpers the user explicitly asks you to delegate, to keep your context free for decisions. Decide before your first search or edit who does it. Hand it over when:
 ${available.map(role => `- ${role}: ${signs[delegate][role]}.`).join("\n")}
 Do the rest yourself: a file you know, a single search, a small edit, and anything whose reasons only this conversation explains. A start costs extra tokens, so do not split small work.`,
     `A helper knows nothing of this conversation. Its brief says: the goal and why; the user's own words that matter; what is known and ruled out; the files; what must not change; the command that shows it is done; what to report. Decide what has to happen before you hand it over, instead of writing "fix it based on the findings".`,
@@ -83,20 +83,45 @@ Do the rest yourself: a file you know, a single search, a small edit, and anythi
 export const rules = `# Working in codebases
 - Before you edit, read that code and what calls it, and do it the way the project already does.
 - Fix the cause with the smallest complete change, callers and tests included. Add nothing that was not asked for.
-- Run what you changed and read the result. A test that fails is information: never change it just to make it pass.
+- Run one-off code in one command. Save a script only when you will run it again.
+- Use what you changed the way the user will, and read the result. A test that fails is information: never change it just to make it pass.
 - Changes you did not make are the user's work: leave them alone.
 - End with what changed, what you ran, and what is unchecked.`
 const heading = "# Working in codebases", opening = "You are an AI agent running in OpenCode"
+/** OpenCode only says "prefer dedicated tools", and models such as DeepSeek then read files with scripts all the same. This takes its place and names the tools. */
+const general = /^- Prefer dedicated tools over shell commands;.*$/m
+export const concrete = "- Read text files with `read` and search them with `grep`, several in one message. The shell is for running programs, for binary files and for computing over many files."
 /** Puts the rules into OpenCode's own instructions only: an AGENTS.md may have the same heading, and agents with a prompt of their own, such as the scout, stay as they are. */
 export function addRules(system: { text: string }[]): void {
   const own = system.findIndex(part => part.text.startsWith(opening))
   const part = system[own]
   if (!part) return
-  const start = part.text.indexOf(heading), end = part.text.indexOf("\n# ", start + 1)
-  system[own] = { ...part, text: start < 0 ? `${part.text}\n\n${rules}` : `${part.text.slice(0, start)}${rules}${end < 0 ? "" : `\n${part.text.slice(end)}`}` }
+  const text = part.text.replace(general, concrete)
+  const start = text.indexOf(heading), end = text.indexOf("\n# ", start + 1)
+  system[own] = { ...part, text: start < 0 ? `${text}\n\n${rules}` : `${text.slice(0, start)}${rules}${end < 0 ? "" : `\n${text.slice(end)}`}` }
 }
 export const brokenNote = (errors: string) => `Syntax error after this change (line:column):\n${errors}\nFix it now, unless your next edit completes the change.`
+/** Some gateways do not recognise a call of DeepSeek and similar models and pass its raw form on as words. The work then ends in the middle, although the model meant to go on. */
+export const isRawCall = (text: string) => /<[｜|]?\s*(DSML[｜|]?|tool[_▁]calls?)[^<>]*>|<(function|invoke name)=/.test(text.replace(/```[^]*?(```|$)|`[^`\n]*`/g, "")) // an answer about such markup shows it as code
+export const rawCallNote = "<system-update>Your last tool call arrived as text and was not run. Make it again as a real call, with no text beside it, and go on.</system-update>"
 export const stuckNote = (failing: boolean) => failing
   ? "Third failure of this command. Before you change anything else, find out what the attempts have in common."
   : "Third identical call with the identical result. Use what you know, or look somewhere else."
-export const finishNote = (files: readonly string[], checks: readonly string[]) => `Nothing has run successfully since you changed ${files.slice(0, 5).join(", ")}${files.length > 5 ? ` and ${files.length - 5} more` : ""}. Run the narrowest check that would catch a mistake there${checks.length ? ` (this project has: ${checks.join(", ")})` : ""}. If that is impossible, say what is unchecked. Then give your complete final answer.`
+/** For a model that works another program step by step, screenshot after screenshot. */
+export const byHandNote = (rounds: number) => `You have looked and acted by hand ${rounds} times. If the next moves are predictable, write one script that repeats them, checks the result itself and stops on anything unexpected. If each move needs your judgement, carry on.`
+const some = (list: readonly string[], count: number) => `${list.slice(0, count).join(", ")}${list.length > count ? ` and ${list.length - count} more` : ""}`
+/** What the model reads about a connected MCP server. OpenCode shows it only the name, so a model that does not go looking never learns what it has. */
+export const serverNote = (tools: readonly string[]) => `Connected MCP server. Use it instead of a script of your own for: ${some(tools, 60)}`
+/** For a model that writes scripts although a server may do the same. OpenCode tells the models that such a block is the program speaking, not the user. */
+export function forgottenNote(servers: readonly (readonly [string, readonly string[]])[]): string {
+  const [name] = [...servers].sort(([, one], [, two]) => two.length - one.length)[0]!
+  return `<system-update>You are doing this with commands of your own, while these connected MCP servers are unused: ${servers.map(([server, tools]) => `${server} (${some(tools, 8)})`).join("; ")}. If one of them fits, use it now. The execute tool runs JavaScript: \`return await search({ namespace: "${name}" })\` shows what ${name} takes, \`return await tools.${name}.<tool>({ … })\` calls it. If none fits, carry on.</system-update>`
+}
+/** `unseen` are changed files that decide how something looks, when the model can see pictures. */
+export function finishNote(files: readonly string[], checks: readonly string[], unseen: readonly string[] = []): string {
+  return [
+    files.length ? `Nothing has shown yet that your change to ${some(files, 5)} works. Use it the way the user will: start it and go through the changed part, or repeat the failure they reported, and read what happens.${checks.length ? ` This project also has: ${checks.join(", ")}.` : ""}` : "",
+    unseen.length ? `Your change to ${some(unseen, 5)} may look different on screen, and you have not seen it. If it can, look at a screenshot, a saved one with the read tool, and fix what is off.` : "",
+    "If something cannot be checked here, say so plainly. Then give your complete final answer.",
+  ].filter(Boolean).join("\n")
+}

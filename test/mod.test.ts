@@ -36,10 +36,15 @@ test("a role with a model becomes an agent with OpenCode's limits, and the built
 })
 test("rules hold even when the user's configuration allows everything", async () => {
   const host = await start(plugin, { models: { ...both.models, heavy: coder } })
-  const judge = async (agent: string, action: string, resource = "*", effect = "allow") => (await host.fire("permission.evaluate", { agent, action, resources: [resource], effect })).effect
+  const judge = async (agent: string, action: string, resource = "*", effect = "allow", metadata?: object) => (await host.fire("permission.evaluate", { agent, action, resources: [resource], effect, metadata })).effect
   assert.equal(await judge("scout", "shell"), "deny"); assert.equal(await judge("scout", "edit"), "deny")
-  for (const action of ["filesystem_write_file", "execute", "generate_image"]) assert.equal(await judge("scout", action), "deny", "tools of MCP servers and paid ones can do more than read")
-  for (const action of ["read", "grep", "glob", "webfetch", "websearch"]) assert.equal(await judge("scout", action), "allow")
+  for (const action of ["filesystem_write_file", "opencode_api", "generate_image"]) assert.equal(await judge("scout", action), "deny", "tools of MCP servers and paid ones can do more than read")
+  for (const action of ["read", "grep", "glob", "execute", "webfetch", "websearch"]) assert.equal(await judge("scout", action), "allow")
+  assert.equal(await judge("scout", "webfetch", "https://x.y", "allow", { method: "GET" }), "allow"); assert.equal(await judge("scout", "webfetch", "https://x.y", "allow", { method: "POST" }), "deny", "sending is no reading"); assert.equal(await judge("worker", "webfetch", "https://x.y", "allow", { method: "POST" }), "allow")
+  const call = (agent: string, tool: string) => host.fire("tool.execute.before", { agent, tool, input: {} })
+  for (const tool of ["automation_delete", "ghidra_rename", "write"]) await assert.rejects(call("scout", tool), /only read/, "also what never asks for permission")
+  for (const tool of ["read", "execute", "fetch"]) await call("scout", tool)
+  for (const agent of ["worker", "build"]) await call(agent, "automation_delete")
   assert.equal(await judge("scout", "external_directory", "*", "ask"), "ask", "a question stays a question")
   assert.equal(await judge("plan", "subagent", "worker"), "deny"); assert.equal(await judge("plan", "subagent", "scout"), "allow"); assert.equal(await judge("build", "subagent", "worker"), "allow"); assert.equal(await judge("worker", "edit"), "allow")
   assert.equal(await judge("planner", "shell"), "allow", "an agent of the user that only shares the name")

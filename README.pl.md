@@ -56,14 +56,18 @@ OpenCode 2 mówi modelowi o pisaniu kodu dwa zdania, nie pokazuje mu błędów p
 
 | Część | Co robi |
 | --- | --- |
-| **Zasady pracy** | Pięć krótkich zasad zamiast tych dwóch zdań: najpierw czytaj, usuń przyczynę, nic ponad prośbę, uruchom, nie ruszaj cudzych zmian |
-| **Bez obrazów i wideo** | Ukrywa narzędzia OpenCode do obrazów i wideo, około 1000 tokenów w każdym zapytaniu. Wyłącz, gdy chcesz tworzyć obrazy |
-| **Błędy od razu** | Po edycji agent widzi nowe błędy składni w JS, TS, Pythonie, JSON, YAML i TOML. Trzecia taka sama porażka daje sygnał, żeby zmienić podejście |
-| **Sprawdza na końcu** | Kod się zmienił i nic go nie uruchomiło? Agent dostaje jedną prośbę o sprawdzenie, z komendami, które ma projekt |
+| **Zasady pracy** | Sześć krótkich zasad zamiast tych dwóch zdań: najpierw czytaj, usuń przyczynę i nic ponad prośbę, bez plików ze skryptem na jeden raz, wypróbuj tak jak użytkownik, nie ruszaj cudzych zmian, powiedz, czego nie sprawdzono. Model czyta też, co potrafi każdy podłączony serwer MCP. OpenCode pokazuje mu same nazwy i modele takie jak DeepSeek o nich zapominają |
+| **Mniej zbędnego tekstu** | Ukrywa narzędzia OpenCode do obrazów i wideo, około 1000 tokenów w każdym zapytaniu, oraz skille, które Claude.ai kopiuje do `~/.claude/skills/synced`, do 3000 tokenów więcej: większość wymaga narzędzi, które ma tylko aplikacja Claude. Nadal uruchomisz je sam przez `/nazwa`. Wyłącz, gdy chcesz tworzyć obrazy |
+| **Podpowiedzi w trakcie** | Po edycji agent widzi nowe błędy składni w JS, TS, Pythonie, JSON, YAML i TOML. Trzecia taka sama porażka daje sygnał, żeby zmienić podejście, a szósta runda ręcznego patrzenia na ekran i klikania sygnał, żeby napisać do tego skrypt |
+| **Sprawdza na końcu** | Nic jeszcze nie pokazało, że zmieniony kod działa, albo agent nie widział zmienionego wyglądu? Dostaje jedną prośbę, żeby wypróbować to tak jak Ty, z komendami, które ma projekt. Instalacja, usuwanie i wypisanie pliku to żadne sprawdzenie |
 
-**Co zmierzyliśmy:** w 38 próbach na ośmiu małych zadaniach z DeepSeek V4.1 Flash rozwiązanych było 17 z 19 z modem i 16 z 19
-bez niego. To brak mierzalnej różnicy: model i tak sam sprawdzał swoją pracę. Każde zapytanie było o około 13% mniejsze.
-Długiej i trudnej pracy jeszcze nie zmierzyliśmy.
+W Windows PowerShell i Python piszą też w UTF-8, więc agent czyta ż i ó zamiast krzaków.
+
+**Co zmierzyliśmy:** wcześniejsza wersja rozwiązała z DeepSeek V4.1 Flash 17 z 19 małych zadań, a sam OpenCode 16 z 19. To brak
+mierzalnej różnicy: model i tak sam sprawdzał swoją pracę. W obecnej wersji pierwsze zapytanie miało 12 600 tokenów zamiast
+18 200 na komputerze, który ma te skille z Claude.ai, i o tyle samo mniejsze jest każde następne. Gdy dostawca przepuścił
+użycie narzędzia jako zwykły tekst, sam OpenCode stanął w połowie, a z modem praca została skończona. Długiej i trudnej pracy
+jeszcze nie zmierzyliśmy.
 
 ## Ile to kosztuje
 
@@ -82,7 +86,7 @@ zwykle tylko dodają kosztów.
 ## Warto wiedzieć
 
 - **Twój wybór jest pilnowany.** Pomocnik działa na modelu z ustawień, nawet gdy główna sesja poprosi o inny. Zmiana dotyczy też pomocnika, który dostaje ciąg dalszy zadania. Gdy model zniknie, nic go po cichu nie zastąpi: główna sesja powie o tym i zrobi to sama.
-- **Scout i Planner mogą tylko czytać**: pliki, wyniki wyszukiwania i strony. Bez zmian w plikach, komend i narzędzi MCP, nawet gdy Twoja konfiguracja pozwala na wszystko. Tryb Plan nie uruchomi Workera ani Heavy. Pomocnicy nie uruchamiają kolejnych pomocników.
+- **Scout i Planner mogą tylko czytać**: pliki, wyniki wyszukiwania i strony. Bez zmian w plikach, komend, narzędzi MCP i wysyłania czegokolwiek na strony, nawet gdy Twoja konfiguracja pozwala na wszystko. Tryb Plan nie uruchomi Workera ani Heavy. Pomocnicy nie uruchamiają kolejnych pomocników.
 - Wbudowani agenci `explore` i `general` ustępują miejsca, gdy Scout i Worker mają modele, a wracają po wyłączeniu routingu. Pomocnicy pracujący w tej chwili się zatrzymają.
 - Twoje zasady uprawnień obowiązują też pomocników. Jeśli masz już agenta o nazwie `scout`, `planner`, `worker` lub `heavy`, jego prompt zostaje, ale gdy wybierzesz tu dla niego model, obowiązują ten model i powyższe ograniczenia.
 - **To, jak dobrze praca jest rozdawana, zależy od głównego modelu.** Dostaje prośbę, a nie przymus. Claude Opus 5.6 i Sonnet 5.6 oddały zmianę w ośmiu plikach, a literówkę i szybkie pytanie załatwiły same. Claude Haiku 5.5 oddał taką zmianę w dwóch próbach na trzy.

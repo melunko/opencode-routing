@@ -56,14 +56,18 @@ check. **Settings › Reip mods › Reip Routing** lists what this mod adds. Eac
 
 | Part | What it does |
 | --- | --- |
-| **Working rules** | Five short rules in place of those two sentences: read first, fix the cause, add nothing extra, run it, leave the user's changes alone |
-| **No images, no video** | Hides OpenCode's image and video tools, about 1,000 tokens in every request. Switch this off to create images |
-| **Errors at once** | After an edit the agent sees new syntax errors in JS, TS, Python, JSON, YAML and TOML. The third identical failure gets a hint to step back |
-| **Checks at the end** | Code changed and nothing ran since? The agent is asked once to check it, with the commands your project has |
+| **Working rules** | Six short rules in place of those two sentences: read first, fix the cause and add nothing extra, no script files for one use, try it the way you will, leave your changes alone, say what is unchecked. The model also reads what each connected MCP server can do. OpenCode shows it only their names, and models such as DeepSeek then forget them |
+| **Less useless text** | Hides OpenCode's image and video tools, about 1,000 tokens in every request, and the skills Claude.ai copies to `~/.claude/skills/synced`, up to 3,000 more: most of those need tools only the Claude app has. You can still start one with `/name`. Switch this off to create images |
+| **Hints while it works** | After an edit the agent sees new syntax errors in JS, TS, Python, JSON, YAML and TOML. The third identical failure gets a hint to step back, the sixth round of looking at a screen and clicking by hand a hint to write a script for it |
+| **Checks at the end** | Nothing has shown yet that the changed code works, or the agent has not seen a changed look? It is asked once to try it the way you will, with the commands your project has. Installing, deleting or printing a file is no check |
 
-**What we measured:** in 38 runs on eight small tasks with DeepSeek V4.1 Flash, 17 of 19 were solved with this mod and 16 of 19
-without it. That is no measurable difference: the model already tested its own work. Each request was about 13% smaller.
-Long and difficult work is not measured yet.
+On Windows, PowerShell and Python also write UTF-8, so the agent reads ż and é instead of rubbish.
+
+**What we measured:** an earlier version solved 17 of 19 small tasks with DeepSeek V4.1 Flash, OpenCode alone 16 of 19. That is
+no measurable difference: the model already tested its own work. With the current version the first request took 12,600
+tokens instead of 18,200 on a computer that has those skills from Claude.ai, and every following one is smaller by as much.
+When a provider passed on a tool call as plain words, OpenCode alone stopped in the middle; with the mod the work was
+finished. Long and difficult work is not measured yet.
 
 ## What it costs
 
@@ -81,7 +85,7 @@ expensive main model and a cheap scout you have the best chances. When the main 
 ## Good to know
 
 - **Your choice is enforced.** A helper runs on the model from the settings even when the main session asks for another one. A change also reaches a helper that gets a follow-up. When a model is gone, nothing replaces it silently: the main session tells you and does the work itself.
-- **Scout and Planner can only read**: files, searches and web pages. No edits, commands or MCP tools, also when your configuration allows everything. Plan mode cannot start Worker or Heavy. Helpers cannot start other helpers.
+- **Scout and Planner can only read**: files, searches and web pages. No edits, commands or MCP tools, and nothing is sent to a page, also when your configuration allows everything. Plan mode cannot start Worker or Heavy. Helpers cannot start other helpers.
 - OpenCode's own `explore` and `general` step back while Scout and Worker have a model, and return when you switch routing off. Helpers that work at that moment stop.
 - Your permission rules apply to the helpers too. If you already have an agent called `scout`, `planner`, `worker` or `heavy`, its prompt stays, but once you pick a model for it here, that model and the limits above apply.
 - **How well work is handed out depends on the main model.** It is asked, not forced. Claude Opus 5.6 and Sonnet 5.6 handed over a change in eight files and kept a typo and a quick lookup to themselves. Claude Haiku 5.5 handed over such a change two times out of three.
