@@ -86,7 +86,7 @@ export const rules = `# Working in codebases
 - Run one-off code in one command. Save a script only when you will run it again.
 - Use what you changed the way the user will, and read the result. A test that fails is information: never change it just to make it pass.
 - Changes you did not make are the user's work: leave them alone.
-- End with what changed, what you ran, and what is unchecked.`
+- Call it fixed only after you saw it work the way the user runs it. Otherwise say it is changed but not confirmed, what you assume, and what they should check.`
 const heading = "# Working in codebases", opening = "You are an AI agent running in OpenCode"
 /** OpenCode only says "prefer dedicated tools", and models such as DeepSeek then read files with scripts all the same. This takes its place and names the tools. */
 const general = /^- Prefer dedicated tools over shell commands;.*$/m
@@ -107,6 +107,8 @@ export const rawCallNote = "<system-update>Your last tool call arrived as text a
 export const stuckNote = (failing: boolean) => failing
   ? "Third failure of this command. Before you change anything else, find out what the attempts have in common."
   : "Third identical call with the identical result. Use what you know, or look somewhere else."
+/** PowerShell reads every file of a large project line by line: up to 28 seconds measured for one search. */
+export const slowNote = "Searching a whole folder with Select-String is slow. Use the `grep` tool for the next search."
 /** For a model that works another program step by step, screenshot after screenshot. */
 export const byHandNote = (rounds: number) => `You have looked and acted by hand ${rounds} times. If the next moves are predictable, write one script that repeats them, checks the result itself and stops on anything unexpected. If each move needs your judgement, carry on.`
 const some = (list: readonly string[], count: number) => `${list.slice(0, count).join(", ")}${list.length > count ? ` and ${list.length - count} more` : ""}`

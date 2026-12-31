@@ -176,6 +176,12 @@ test("a model that writes scripts hears twice about servers it has not used, alw
   const host = await start(plugin, {}), ask = async (tools: object) => JSON.stringify((await host.fire("session.context", { sessionID: "s", agent: "build", model: { id: "x" }, system: [], tools, messages: [...user, ...shells(3)] as object[] })).messages.at(-1))
   assert.match(await ask({ execute: {} }), /ghidra_mcp \(open_file, xrefs\)/); assert.doesNotMatch(await ask({}), /ghidra_mcp/)
 })
+test("a slow search through a whole folder is pointed out once", async () => {
+  const { shell } = await open()
+  assert.doesNotMatch(await shell("Select-String -Path src\\*.ts -Pattern x"), /grep/); assert.doesNotMatch(await shell("Get-ChildItem -Recurse src; Select-String -Path a.ts x"), /grep/)
+  assert.match(await shell("Get-ChildItem src -Recurse -File | Select-String -Pattern 'x'"), /`grep` tool/); assert.doesNotMatch(await shell("ls -r . | sls y"), /grep/)
+  const off = await open({ errors: false }); assert.doesNotMatch(await off.shell("ls -r . | sls y"), /grep/)
+})
 test("a call that arrived as words is made again, but not for ever", async () => {
   const { host, write, idle } = await open(), says = (text: string) => { host.context.push({ type: "assistant", content: [{ type: "text", text }] }) }
   await write("a.py", "x"); says('Poprawiam. <｜DSML｜ calls> <｜DSML｜ invoke name="shell">')

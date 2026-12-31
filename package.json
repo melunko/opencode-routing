@@ -1,6 +1,6 @@
 {
   "name": "opencode-routing",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "description": "For the OpenCode desktop app: choose when a conversation is summarised, better coding for the agent, and helpers on models you pick by hand.",
   "keywords": ["opencode", "opencode-plugin", "opencode-desktop", "routing", "subagents", "delegation"],

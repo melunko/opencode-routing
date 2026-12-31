@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import path from "node:path"
 import type { Plugin } from "@opencode/plugin"
 import { isCode, isLook, outside, projectChecks, proves, reaches, remindOf, syntaxError, targets, type Sent } from "./checks.ts"
-import { addRules, brokenNote, byHandNote, finishNote, forgottenNote, isRawCall, rawCallNote, serverNote, stuckNote } from "./prompts.ts"
+import { addRules, brokenNote, byHandNote, finishNote, forgottenNote, isRawCall, rawCallNote, serverNote, slowNote, stuckNote } from "./prompts.ts"
 import type { Coding } from "./settings.ts"
 
 type Context = Parameters<Parameters<typeof Plugin.define>[0]["setup"]>[0]
@@ -18,6 +18,8 @@ interface Turn {
   /** Steps that looked at the screen or worked another program by hand, and the last of them. A script that loops is one step. */
   rounds: number
   round: string
+  /** Heard once that it searches the slow way. */
+  slow: boolean
 }
 
 /** The window with which OpenCode summarises at `tokens`: it keeps 15% of the window free, and at least 16,000 tokens. */
@@ -31,6 +33,8 @@ const shown = 24
 const many = 6
 /** MCP servers appear among the tools under their name with other signs replaced. */
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "_")
+/** PowerShell searching through a folder with everything in it. */
+const slowSearch = /\s-r(ec\w*)?\b[^;\n]*\|\s*(select-string|sls)\b/i
 /** What may only stand at the beginning of a script, with comments before it at most. */
 const beginning = /^(\s|#(?!requires)[^\n]*(\n|$)|<#[^]*?#>)*(#requires|(using|param|begin|process|dynamicparam|end|clean)\b|\[\w[\w.]*\()/i
 /**
@@ -49,7 +53,7 @@ export async function coding(ctx: Context, settings: () => Coding, title: (kind:
   const uses = (part: Exclude<keyof Coding, "on">) => settings().on && settings()[part]
   const turns = new Map<string, Turn>()
   const turn = (sessionID: string) => {
-    if (!turns.has(sessionID)) turns.set(sessionID, { unchecked: new Set(), unseen: new Set(), reminded: false, repeats: new Map(), rounds: 0, round: "" })
+    if (!turns.has(sessionID)) turns.set(sessionID, { unchecked: new Set(), unseen: new Set(), reminded: false, repeats: new Map(), rounds: 0, round: "", slow: false })
     return turns.get(sessionID)!
   }
   const absolute = (file: string) => path.resolve(ctx.location.directory, file)
@@ -135,6 +139,7 @@ export async function coding(ctx: Context, settings: () => Coding, title: (kind:
       const count = (now.repeats.get(key) ?? 0) + 1
       now.repeats.set(key, count)
       if (count === 3) notes.push(stuckNote(!!exit))
+      if (!now.slow && slowSearch.test(command)) { now.slow = true; notes.push(slowNote) }
       // A note on a call inside a script reaches only the script, so it waits for the script itself.
       if (now.rounds === many && !event.codemode) { notes.push(byHandNote(now.rounds)); now.rounds++ }
     }
